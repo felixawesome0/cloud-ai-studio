@@ -1,0 +1,38 @@
+# Builds the Windows setup file and publishes it when a version tag (v2.34.0) is pushed.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Check the app's files
+        run: |
+          test -z "$(find dist/win-unpacked -name 'oauth_client.json' -o -name 'kaggle.json')"
+          test -f dist/win-unpacked/resources/app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg.exe
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum *.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release create "$TAG" *.exe SHA256SUMS.txt --title "Cloud AI Studio ${TAG#v}" --notes-file ../docs/release-notes.md --verify-tag
