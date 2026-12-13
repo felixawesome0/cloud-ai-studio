@@ -212,8 +212,9 @@ function plan({ kind, preset, workflow, links, prompt, negative, shape, seconds,
 
 // ---- on a GPU account
 /** Python for the GPU machine. Your words are only inside the base64 text, never in the program itself. */
-function gpuCode({ graph, files, imageName, needGb = 9, port = PORT }) {
-  const req = Buffer.from(JSON.stringify({ graph, files, image: imageName || null, needGb, port, version: VERSION }), 'utf8').toString('base64');
+function gpuCode({ graph, files, imageName, inputs, packs = [], needGb = 9, port = PORT }) {
+  // inputs: the names the workflow gives its files, in the order they are sent. packs: [{repo, commit}] of custom nodes.
+  const req = Buffer.from(JSON.stringify({ graph, files, inputs: inputs || (imageName ? [imageName] : []), packs, needGb, port, version: VERSION }), 'utf8').toString('base64');
   return GPU_PY.replace('__REQ__', req);
 }
 
@@ -266,6 +267,36 @@ def make_room():
         gc.collect()
         torch.cuda.empty_cache()
 
+def pack_name(p):
+    return re.sub(r"[^A-Za-z0-9_.-]", "", p["repo"].rstrip("/").split("/")[-1])
+
+def packs_here():
+    try:
+        return json.load(open(os.path.join(HOME, ".cc_server")))
+    except Exception:
+        return {}
+
+def install_packs():
+    """Custom nodes, only the ones this workflow names, at the exact version it was made with."""
+    for p in REQ["packs"]:
+        to = os.path.join(HOME, "custom_nodes", pack_name(p))
+        done = os.path.join(to, ".cc_" + p["commit"])
+        if os.path.exists(done):
+            continue
+        say("Installing the custom nodes " + pack_name(p) + "...")
+        shutil.rmtree(to, ignore_errors=True)
+        subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", p["repo"], to], check=True, timeout=600)
+        subprocess.run(["git", "-C", to, "checkout", "-q", p["commit"]], check=True, timeout=600)
+        req = os.path.join(to, "requirements.txt")
+        if os.path.exists(req):
+            lines = [l.strip() for l in open(req, encoding="utf-8")]
+            need = [l for l in lines if l and not l.startswith("#") and not re.match(r"(torch|torchvision|torchaudio)\b", l)]
+            if need:
+                r = subprocess.run([sys.executable, "-m", "pip", "install", "-q"] + need, capture_output=True, text=True, timeout=1500)
+                if r.returncode:
+                    raise RuntimeError("the custom nodes could not be installed: " + r.stderr[-600:])
+        open(done, "w").close()
+
 def install():
     if not os.path.exists(os.path.join(HOME, "main.py")):
         say("Installing ComfyUI " + REQ["version"] + " (once per machine)...")
@@ -285,7 +316,8 @@ def install():
 def start():
     say("Starting ComfyUI...")
     env = {k: v for k, v in os.environ.items() if not re.search(r"KEY|TOKEN|SECRET|PASSW|CREDENTIAL", k, re.I)}
-    p = subprocess.Popen([sys.executable, "main.py", "--listen", "127.0.0.1", "--port", str(REQ["port"]), "--disable-auto-launch", "--disable-all-custom-nodes", "--disable-partner-nodes"],
+    p = subprocess.Popen([sys.executable, "main.py", "--listen", "127.0.0.1", "--port", str(REQ["port"]), "--disable-auto-launch", "--disable-all-custom-nodes", "--disable-partner-nodes"]
+                         + (["--whitelist-custom-nodes"] + [pack_name(x) for x in REQ["packs"]] if REQ["packs"] else []),
                          cwd=HOME, env=env, stdin=subprocess.DEVNULL, stdout=open(LOG, "wb"), stderr=subprocess.STDOUT, start_new_session=True)
     t0 = time.time()
     while not alive():
@@ -295,7 +327,50 @@ def start():
             p.kill()
             raise RuntimeError("it did not start within 5 minutes: " + log_tail(1200))
         time.sleep(1)
+    json.dump({"pid": p.pid, "packs": [pack_name(x) for x in REQ["packs"]]}, open(os.path.join(HOME, ".cc_server"), "w"))
     return p
+
+def stop_old():
+    """A ComfyUI from an earlier job that lacks the custom nodes this one needs: it starts again with them."""
+    import signal
+    pid = packs_here().get("pid")
+    if not pid:
+        raise RuntimeError("the ComfyUI on this machine was not started by this app")
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        pass
+    for _ in range(30):
+        if not alive():
+            return
+        time.sleep(1)
+    raise RuntimeError("the earlier ComfyUI did not stop")
+
+def from_link(url, to):
+    """A file behind a license: your PC asked for this link, which works for an hour. The address is never printed."""
+    part = to + ".part"
+    for attempt in range(6):
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        try:
+            r = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
+            with urllib.request.urlopen(r, timeout=60) as f:
+                if have and f.status != 206:
+                    have = 0
+                total = have + int(f.headers.get("Content-Length") or 0)
+                with open(part, "ab" if have else "wb") as o:
+                    shutil.copyfileobj(f, o, 8 << 20)
+            if not total or os.path.getsize(part) >= total:
+                os.replace(part, to)
+                return
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403, 410):
+                raise RuntimeError("LINK_EXPIRED: The download link of a licensed model ran out before the GPU used it. Try again.")
+            if e.code == 416:
+                os.remove(part)
+        except OSError:
+            pass
+        time.sleep(2 + 3 * attempt)
+    raise RuntimeError("A licensed model file could not be downloaded.")
 
 def fetch_models():
     from huggingface_hub import hf_hub_download
@@ -304,8 +379,11 @@ def fetch_models():
         if os.path.exists(to):
             continue
         say("Downloading the model %d of %d: %s%s..." % (i + 1, len(REQ["files"]), f["name"], " (%.1f GB)" % f["gb"] if f.get("gb") else ""))
-        got = hf_hub_download(f["repo"], f["file"], revision=f.get("rev") or None)
         os.makedirs(os.path.dirname(to), exist_ok=True)
+        if f.get("url"):
+            from_link(f["url"], to)
+            continue
+        got = hf_hub_download(f["repo"], f["file"], revision=f.get("rev") or None)
         if os.path.lexists(to):
             os.remove(to)
         try:
@@ -327,23 +405,25 @@ def why(e):
 
 server = None
 try:
+    if alive() and not set(pack_name(x) for x in REQ["packs"]) <= set(packs_here().get("packs") or []):
+        stop_old()
+    make_room()
     if not alive():
-        make_room()
         install()
+        install_packs()
         server = start()
-    else:
-        make_room()
 except Exception as e:
     raise RuntimeError("COMFY_SETUP: ComfyUI could not be started on this GPU machine: " + str(e))
 
 try:
     fetch_models()
-    if REQ["image"]:
-        pics = sorted(os.listdir(INPUT_DIR))
-        if not pics:
-            raise RuntimeError("The start picture did not arrive.")
+    if REQ["inputs"]:
+        here = sorted(os.listdir(INPUT_DIR))
+        if len(here) < len(REQ["inputs"]):
+            raise RuntimeError("The start picture did not arrive." if len(REQ["inputs"]) == 1 else "Not every file arrived on the GPU machine.")
         os.makedirs(os.path.join(HOME, "input"), exist_ok=True)
-        shutil.copyfile(os.path.join(INPUT_DIR, pics[0]), os.path.join(HOME, "input", REQ["image"]))
+        for i, name in enumerate(REQ["inputs"]):
+            shutil.copyfile(os.path.join(INPUT_DIR, name if name in here else here[i]), os.path.join(HOME, "input", name))
     say("Loading the model and making it...")
     t0 = time.time()
     mark = os.path.getsize(LOG) if os.path.exists(LOG) else 0
@@ -383,7 +463,7 @@ try:
                 os.remove(src)
                 names.append(name)
     if not names:
-        raise RuntimeError("The workflow ran but saved nothing. It needs a Save Image or Save Video node.")
+        raise RuntimeError("The workflow ran but saved nothing. It needs a node that saves a picture, a video or sound.")
     json.dump({"files": names, "secs": round(time.time() - t0, 1)}, open(os.path.join(OUTPUT_DIR, "response.json"), "w"))
     say("Made %d file(s) in %.0f s." % (len(names), time.time() - t0))
 finally:
@@ -437,13 +517,13 @@ class OwnComfy {
   }
 
   /** Runs a workflow and saves its files as `dest(index, extension)`. */
-  async run({ graph, image, imageName, dest, signal, onStage = () => {} }) {
-    if (image) {
+  async run({ graph, image, imageName, inputs = image ? [{ path: image, name: imageName }] : [], dest, signal, onStage = () => {} }) {
+    for (const f of inputs) { // ComfyUI takes pictures, video and sound at this same address
       const form = new FormData();
-      const name = `cas-${crypto.randomUUID().slice(0, 8)}${path.extname(imageName)}`;
-      form.append('image', new Blob([fs.readFileSync(image)]), name);
-      await this.call('/upload/image', { method: 'POST', body: form });
-      for (const n of Object.values(graph)) if (n.class_type === 'LoadImage' && n.inputs.image === imageName) n.inputs.image = name;
+      const name = `cas-${crypto.randomUUID().slice(0, 8)}${path.extname(f.name)}`;
+      form.append('image', new Blob([fs.readFileSync(f.path)]), name);
+      await this.call('/upload/image', { method: 'POST', body: form, signal: AbortSignal.timeout(300_000) });
+      for (const n of Object.values(graph)) if (/^Load/.test(n.class_type)) for (const k of Object.keys(n.inputs)) if (n.inputs[k] === f.name) n.inputs[k] = name;
     }
     const { prompt_id: id } = await (await this.call('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: graph }) })).json();
     onStage('Your ComfyUI is working on it…');
@@ -474,11 +554,11 @@ class OwnComfy {
         files.push(to);
       }
     }
-    if (!files.length) throw new Error('The workflow ran but saved nothing. It needs a Save Image or Save Video node.');
+    if (!files.length) throw new Error('The workflow ran but saved nothing. It needs a node that saves a picture, a video or sound.');
     return files;
   }
 }
 
-const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska' };
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.m4a': 'audio/mp4' };
 
 module.exports = { VERSION, PRESETS, FILES, SIZES, MIME, builtin, readWorkflow, fillWorkflow, neededFiles, parseLink, plan, gpuCode, OwnComfy, ownAddress };

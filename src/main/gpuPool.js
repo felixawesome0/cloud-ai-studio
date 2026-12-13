@@ -576,14 +576,20 @@ def head():
     srv = None
     paths = dl["paths"]
     want = int(CFG.get("n_ctx") or 0)
-    ctxs = [want or _cc_fit_ctx(paths[0], sum(os.path.getsize(p) for p in paths), [float(g) * 0.95e9 for g in CFG.get("gpu_gb") or [15]])]
-    while not want and ctxs[-1] > 8192:
-        ctxs.append(max(8192, ctxs[-1] // 2))  # smaller ones, when the memory is not enough after all
-    tries, too_big = [(c, e) for c in ctxs for e in (["--jinja", "-np", "1"], [])], set()
-    for ctx, extra in tries:
-        if ctx in too_big:
+    def sizes(q8):
+        out = [want or _cc_fit_ctx(paths[0], sum(os.path.getsize(p) for p in paths), [float(g) * 0.95e9 for g in CFG.get("gpu_gb") or [15]], q8)]
+        while not want and out[-1] > 8192:
+            out.append(max(8192, out[-1] // 2))  # smaller ones, when the memory is not enough after all
+        return out
+    # the context in 8-bit numbers fits nearly twice as much; 16-bit ones for a model or server that refuses that
+    q8_flags, plain = ["-ctk", "q8_0", "-ctv", "q8_0"], ["--jinja", "-np", "1"]
+    tries = [(c, q8_flags + plain) for c in sizes(True)] + [(c, e) for c in sizes(False) for e in (plain, [])]
+    too_big, no_q8 = set(), False
+    for n, (ctx, extra) in enumerate(tries):
+        q8 = extra[:4] == q8_flags
+        if (ctx, q8) in too_big or (q8 and no_q8):
             continue
-        say("Context: %d tokens" % ctx)
+        say("Context: %d tokens in %s-bit numbers" % (ctx, "8" if q8 else "16"))
         srv = subprocess.Popen(base + ["-c", str(ctx)] + extra, stdout=open(slog, "w"), stderr=subprocess.STDOUT)
         seen, t0 = 0, time.time()
         ready = False
@@ -605,9 +611,10 @@ def head():
         if ready:
             break
         if extra and re.search(r"invalid argument|unknown argument|unrecognized", tail(slog), re.I):
+            no_q8 = no_q8 or q8
             continue
-        too_big.add(ctx)
-        if ctx != ctxs[-1]:
+        too_big.add((ctx, q8))
+        if n < len(tries) - 1 and any((c, e[:4] == q8_flags) not in too_big for c, e in tries[n + 1:]):
             continue
         raise RuntimeError("The model could not be loaded across the pooled GPUs: " + tail(slog))
 

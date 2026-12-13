@@ -1,7 +1,7 @@
 {
   "name": "colab-connect",
   "productName": "Cloud AI Studio",
-  "version": "2.34.0",
+  "version": "2.35.0",
   "description": "Cloud AI Studio: one workspace with AI agents, running models on your Google Colab and Kaggle GPUs.",
   "main": "src/main/main.js",
   "author": "Cloud AI Studio",

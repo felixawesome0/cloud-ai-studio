@@ -99,6 +99,7 @@ const CHAT_HELP = `Everything works from this chat. Just say what you want, or s
 | Run or publish the app | “run it”, “deploy it to Netlify” | \`/run\` · \`/deploy\` |
 | A picture, or a change to one | “a lion at sunset, oil painting” · “make it night time” | \`/image\` · \`/edit\` |
 | A short clip | “a video of waves on a beach” | \`/video\` |
+| One of the Studio’s apps | \`/studio remove background\` with a picture attached | \`/studio\` |
 | A full video (storyboard, voice, subtitles) | “a 1 minute explainer video about solar power” | \`/film\` · then “render it” |
 | An Excel workbook (formulas, totals, several sheets) | “a budget spreadsheet for my shop in naira” | \`/excel\` |
 | A Word document or PowerPoint deck | “a 10 slide deck on climate change” · “a Word document with our refund policy” | \`/word\` \`/powerpoint\` |
@@ -643,6 +644,7 @@ async function officeFromDesign(file, designId, title) {
 }
 
 const STUDIO_LABEL = {
+  studio: '🎞 Running a Studio app',
   app: '🧩 Building the app', 'app-change': '🧩 Changing the app', 'app-run': '▶ Running the app', 'app-deploy': '🚀 Deploying the app',
   film: '🎬 Writing the storyboard', 'film-change': '🎬 Changing the storyboard', 'film-render': '🎞 Rendering the video',
   writing: '🎓 Writing the project', plag: '🔎 Checking for plagiarism', 'design-change': '🎨 Changing the design', help: '💡 What I can do',
@@ -767,6 +769,24 @@ async function runGpuStopInChat(intent) {
 }
 const STUDIO_KINDS = new Set(Object.keys(STUDIO_LABEL));
 
+/** "/studio relight: warm light" with a picture: one of the Studio's apps, its result in the chat. */
+async function runStudioAppInChat(text, atts) {
+  const files = atts.map((a) => a.path).filter(Boolean);
+  const last = files.length ? null : lastChatImage(chat.messages.length - 1);
+  const r = await cc.stAsk(text, files.length ? files : last ? [last] : []);
+  if (r.choices) {
+    chat.messages.push({ role: 'assistant', content: r.choices.length ? 'Which Studio app do you mean? Attach your picture or clip, then send the command with its name.' : 'Name the Studio app after the command, e.g. `/studio remove background`. Every app is on the Studio page.', choices: r.choices.map((c) => ({ label: `${c.name} · ${c.what}`, text: `/studio ${c.name}: `, send: false })), meta: 'Studio' });
+    return;
+  }
+  if (r.missing.length) {
+    chat.messages.push({ role: 'assistant', content: `**${r.name}** still needs: ${r.missing.join(', ')}. Attach it and send the command again, or fill in the form on the Studio page.`, meta: 'Studio' });
+    return;
+  }
+  const item = await cc.stRun({ id: `chat-${Date.now().toString(36)}`, app: r.app, values: r.values });
+  for (const f of item.files) if (f.mime.startsWith('video/')) mediaCache[f.path] = await cc.comfyRead(f.path).catch(() => null);
+  chat.messages.push({ role: 'assistant', content: item.note || '', files: item.files, meta: `Studio · ${item.name} · ${String(item.account || '').replace(/^kaggle:/, 'Kaggle · ')} · ${Math.round(item.ms / 1000)}s` });
+}
+
 /** Runs a studio request from the chat; returns false when the intent isn't one of these. */
 async function runStudioInChat(intent, text, atts) {
   CS.busy = true;
@@ -779,6 +799,9 @@ async function runStudioInChat(intent, text, atts) {
       case 'gpu-stop':
       case 'gpu-free':
         await runGpuStopInChat(intent);
+        break;
+      case 'studio':
+        await runStudioAppInChat(text, atts);
         break;
       case 'crew':
       case 'crew-change':

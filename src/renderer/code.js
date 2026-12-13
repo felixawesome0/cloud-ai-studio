@@ -204,6 +204,7 @@ function codeStepText({ tool, args = {} }) {
   }
   if (tool === 'app_browser') return ['🌐', { open: `Open ${args.url}`, read: 'Read the page', click: `Click element ${args.element}`, type: `Type “${args.text}” in element ${args.element}${args.enter ? ' and press Enter' : ''}`, console: 'Look at the console', back: 'Go back', reload: 'Reload the page' }[args.command] || args.command, ''];
   if (tool === 'make_media') return [args.media === 'video' ? '🎬' : '🖼', `Make ${args.media === 'video' ? `a ${args.seconds || 3} s video` : 'a picture'}: ${relPath(args.path)}`, `${args.prompt || ''}${args.start_image ? `\nStarts from ${relPath(args.start_image)}` : ''}`];
+  if (tool === 'studio_app') return args.command === 'find' ? ['🎞', `Look for a Studio app: ${args.query || ''}`, ''] : ['🎞', `Studio · ${args.app}: ${relPath(args.path)}`, typeof args.inputs === 'string' ? args.inputs : JSON.stringify(args.inputs || {}, null, 2)];
   if (tool === 'task_tracker') {
     const list = Array.isArray(args.task_list) ? args.task_list : [];
     return ['☑', list.length ? `Plan: ${list.filter((t) => t.status === 'done').length} of ${list.length} done` : 'Look at the plan', list.map((t) => `${{ done: '✓', in_progress: '▸' }[t.status] || '·'} ${t.title}`).join('\n')];
@@ -225,8 +226,8 @@ function codeSummary(steps) {
       minus += codeLines(args.old_str);
     } else if (tool === 'terminal') commands++;
     else if (tool === 'app_browser') pages++;
-    else if (tool === 'make_media') media++;
-    else if (tool !== 'task_tracker') other++;
+    else if (tool === 'make_media' || (tool === 'studio_app' && args.command === 'run')) media++;
+    else if (tool !== 'task_tracker' && tool !== 'studio_app') other++;
   }
   const names = (set) => {
     const a = [...set];

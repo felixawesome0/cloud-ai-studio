@@ -196,7 +196,7 @@
   }
 
   const SLASH = {
-    app: 'app', build: 'app', code: 'app', film: 'film', movie: 'film', story: 'film', video: 'video', clip: 'video',
+    studio: 'studio', app: 'app', build: 'app', code: 'app', film: 'film', movie: 'film', story: 'film', video: 'video', clip: 'video',
     image: 'image', picture: 'image', draw: 'image', edit: 'edit',
     deck: 'design:deck', slides: 'design:deck', presentation: 'design:deck', doc: 'design:doc', word: 'design:doc', report: 'design:doc',
     poster: 'design:graphic', flyer: 'design:graphic', graphic: 'design:graphic', site: 'design:site', website: 'design:site', logo: 'design:logo',

@@ -254,6 +254,8 @@ class KaggleClient {
         const ms = rateLimited(this.username, Number(res.headers && res.headers.get && res.headers.get('retry-after')) || 0);
         throw new KaggleError(`Kaggle is limiting requests from this account; retrying in ${Math.round(ms / 1000)} s.`, 429, 'rate');
       }
+      // a refused key looks like "Unauthenticated" or "Permission 'users.get' was denied"
+      if (res.status === 401 || /'users\.get' was denied/i.test(msg)) throw new KaggleError(`Kaggle does not accept the key of “${this.username}” any more. Sign in at kaggle.com to check the account, then create a new key there (Settings → API) and import it here.`, res.status, 'auth');
       throw new KaggleError(msg, res.status, res.status === 401 || res.status === 403 ? 'auth' : classifyKaggleMessage(msg));
     }
     gateFor(this.username).fails = 0;

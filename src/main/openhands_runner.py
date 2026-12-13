@@ -176,8 +176,45 @@ class MakeMediaTool(ToolDefinition[MakeMediaAction, MakeMediaObservation]):
         ]
 
 
+class StudioAppAction(Action):
+    command: Literal["find", "run"] = Field(description="`find` lists apps that fit some words, with their inputs. `run` runs one.")
+    query: str = Field(default="", description="For find: what to do, e.g. 'remove background', 'upscale', 'sound effect', 'slow motion'.")
+    app: str = Field(default="", description="For run: the app id from find.")
+    inputs: str = Field(default="{}", description='For run: the inputs as JSON, e.g. {"image": "img/cup.png", "prompt": "..."}. Files are paths in the project.')
+    path: str = Field(default="", description="For run: where to save the result in the project. The right file ending is added.")
+
+
+class StudioAppObservation(Observation):
+    pass
+
+
+class StudioAppExecutor(ToolExecutor):
+    def __call__(self, action, conversation=None):
+        r = ask("studio", args=action.model_dump(exclude={"kind"}, exclude_none=True))
+        return StudioAppObservation.from_text(text=str(r.get("text") or ""), is_error=not r.get("ok"))
+
+
+class StudioAppTool(ToolDefinition[StudioAppAction, StudioAppObservation]):
+    @classmethod
+    def create(cls, conv_state) -> Sequence["StudioAppTool"]:
+        return [
+            cls(
+                description=(
+                    "Ready-made apps that edit or make pictures, video and sound on the user's GPU: cut out a background, upscale, relight, "
+                    "product shots, effects, slow motion, music, sound effects and more. Always `find` first, then `run` with the inputs it lists. "
+                    "A run takes minutes. For a plain new picture or clip use make_media."
+                ),
+                action_type=StudioAppAction,
+                observation_type=StudioAppObservation,
+                annotations=ToolAnnotations(title="studio_app", readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True),
+                executor=StudioAppExecutor(),
+            )
+        ]
+
+
 register_tool(AppBrowserTool.name, AppBrowserTool)
 register_tool(MakeMediaTool.name, MakeMediaTool)
+register_tool(StudioAppTool.name, StudioAppTool)
 
 
 def main():
@@ -208,7 +245,7 @@ def main():
     )
     agent = Agent(
         llm=llm,
-        tools=[Tool(name=t.name) for t in (TerminalTool, FileEditorTool, TaskTrackerTool, AppBrowserTool, MakeMediaTool)],
+        tools=[Tool(name=t.name) for t in (TerminalTool, FileEditorTool, TaskTrackerTool, AppBrowserTool, MakeMediaTool, StudioAppTool)],
         system_prompt_kwargs={"cli_mode": True},
         agent_context=AgentContext(load_project_skills=True),  # AGENTS.md: the project's own instructions
         condenser=LLMSummarizingCondenser(

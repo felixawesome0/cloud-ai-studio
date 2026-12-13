@@ -475,6 +475,8 @@ if KEY not in _models:
             load = dict(repo_id=MODEL_ID, filename=FILE, additional_files=extra, n_gpu_layers=int(REQ.get("n_gpu_layers", -1)), n_ctx=_CC_CTX or 16384)
             _cc_ctor = Llama.from_pretrained
 
+    _q8 = _CC_FA  # the context in 8-bit numbers: nearly twice as much fits (needs flash attention)
+    _fit16 = 0
     # Two GPUs (Kaggle T4 x2): a model that fits one GPU runs on one (faster: no traffic between the GPUs).
     try:
         import subprocess as _sp
@@ -484,9 +486,10 @@ if KEY not in _models:
         _one = len(_gpus) > 1 and 0 < _size <= 10.5e9
         if not _CC_CTX and _size:
             _free = _cc_gpu_free()
-            load["n_ctx"] = _cc_fit_ctx(_src, _size, _free)
+            load["n_ctx"] = _cc_fit_ctx(_src, _size, _free, _q8)
+            _fit16 = _cc_fit_ctx(_src, _size, _free, False)
             # both GPUs when the context would be smaller on one
-            _one = _one and _cc_fit_ctx(_src, _size, _free[:1]) >= load["n_ctx"]
+            _one = _one and _cc_fit_ctx(_src, _size, _free[:1], _q8) >= load["n_ctx"]
             print(f"Context: {load['n_ctx']:,} tokens, the largest that fits.", flush=True)
         if _one:
             load.update(split_mode=0, main_gpu=0)  # LLAMA_SPLIT_MODE_NONE
@@ -494,12 +497,13 @@ if KEY not in _models:
     except Exception:
         pass
 
-    def _cc_load(verbose, small=False):
+    def _cc_load(verbose, small=False, q8=False):
+        load_ = dict(load, type_k=8, type_v=8) if q8 else load  # 8: GGML_TYPE_Q8_0
         # flash attention + a larger batch: faster prompt processing and generation on the T4
         try:
             if small:  # retry after a failed load: the smaller batch needs less GPU memory
-                return _cc_ctor(verbose=verbose, flash_attn=_CC_FA, n_batch=512, **load)
-            return _cc_ctor(verbose=verbose, flash_attn=_CC_FA, n_batch=1024, n_ubatch=512, **load)
+                return _cc_ctor(verbose=verbose, flash_attn=_CC_FA, n_batch=512, **load_)
+            return _cc_ctor(verbose=verbose, flash_attn=_CC_FA, n_batch=1024, n_ubatch=512, **load_)
         except TypeError:  # older llama-cpp-python without these options
             try:
                 return _cc_ctor(verbose=verbose, flash_attn=_CC_FA, n_batch=512, **load)
@@ -509,21 +513,36 @@ if KEY not in _models:
     _cc_stage("load", file=os.path.basename(FILE))
     _cc_t_load = _cc_time.time()
     try:
-        _models[KEY] = _cc_load(False)
+        _models[KEY] = _cc_load(False, q8=_q8)
     except ValueError:
         # Load failed: free all GPU memory and retry once, printing llama.cpp's own messages so the
         # log shows the real reason (e.g. "cudaMalloc failed: out of memory") if it fails again.
         print("Load failed; freeing GPU memory and retrying with llama.cpp details...", flush=True)
         _cc_free_gpu()
-        while True:
+        # the same size, then smaller ones; a model that refuses 8-bit numbers gets 16-bit ones
+        _top = load["n_ctx"]
+        _plan = [(_top, _q8)]
+        if not _CC_CTX:
+            _c = _top
+            if _q8 and _top > 8192:
+                _plan.append((max(8192, _top * 3 // 4 // 1024 * 1024), True))
+            if _q8:
+                _plan.append((max(8192, min(_top, _fit16 or 8192)), False))
+            while _c > 8192:
+                _c = max(8192, _c // 2)
+                _plan.append((_c, _q8))
+        if _q8 and (_plan[-1][0], False) not in _plan:
+            _plan.append((_plan[-1][0], False))
+        for _i, (_c, _k) in enumerate(_plan):
+            load["n_ctx"] = _c
+            if _i:
+                print(f"That did not load; trying a context of {_c:,} tokens in {'8' if _k else '16'}-bit numbers.", flush=True)
             try:
-                _models[KEY] = _cc_load(True, small=True)
+                _models[KEY] = _cc_load(True, small=True, q8=_k)
                 break
             except ValueError:
-                if _CC_CTX or load["n_ctx"] <= 8192:
+                if _i == len(_plan) - 1:
                     raise
-                load["n_ctx"] = max(8192, load["n_ctx"] // 2)
-                print(f"Not enough GPU memory; trying a context of {load['n_ctx']:,} tokens.", flush=True)
                 _cc_free_gpu()
     _cc_stage("load", done=True, seconds=round(_cc_time.time() - _cc_t_load, 1))
 else:

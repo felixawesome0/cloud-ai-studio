@@ -836,6 +836,11 @@ function mediaEl(f) {
       : []));
   if (isImg) return el('div', { class: 'media' }, imgFor(f.path, f.name, src), open);
   if (src && (f.mime || '').startsWith('video/')) return el('div', { class: 'media' }, el('video', { src, controls: '', loop: '' }), open);
+  if ((f.mime || '').startsWith('audio/')) {
+    const player = el('audio', { controls: '' });
+    cc.comfyRead(f.path).then((d) => d && (player.src = d)).catch(() => {});
+    return el('div', { class: 'media' }, player, open);
+  }
   return el('div', { class: 'media' }, el('div', { class: 'chip' }, `📄 ${f.name}`), open);
 }
 /** An <img> for a file on this PC: shown from the cache, or loaded as a thumbnail when needed. */

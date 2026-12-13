@@ -14,6 +14,7 @@ function contextOf(m, seen = {}) {
 /**
  * Python, runs on the GPU machine: _cc_fit_ctx(path, size, free) → tokens.
  * path: the (first) GGUF file, size: bytes of all its parts, free: free memory of each GPU in bytes.
+ * q8: the context is stored in 8-bit numbers (llama.cpp's q8_0), which fits nearly twice as much as 16-bit ones.
  */
 const FIT_CTX = `
 def _cc_gguf_meta(path):
@@ -49,7 +50,7 @@ def _cc_gguf_meta(path):
                 out[k] = num(t)
     return out
 
-def _cc_fit_ctx(path, size, free):
+def _cc_fit_ctx(path, size, free, q8=True):
     """The largest context this model and this GPU memory allow (at least 8,192, unless the model was made for less)."""
     try:
         meta = _cc_gguf_meta(path)
@@ -61,10 +62,14 @@ def _cc_fit_ctx(path, size, free):
         kv = meta.get(a + "attention.head_count_kv") or heads
         per_head = int(meta.get(a + "embedding_length") or 0) // max(1, heads)
         one = int(meta.get(a + "attention.key_length") or per_head) + int(meta.get(a + "attention.value_length") or per_head)
-        per_token = (sum(kv) if isinstance(kv, list) else int(kv) * layers) * one * 2  # 16-bit numbers
+        q8 = q8 and not any(int(meta.get(a + k) or per_head) % 32 for k in ('attention.key_length', 'attention.value_length'))
+        # q8_0 keeps 32 numbers in 34 bytes; 16-bit numbers take 2 bytes each
+        per_token = (sum(kv) if isinstance(kv, list) else int(kv) * layers) * one * (34 / 32 if q8 else 2)
+        if per_token > 0:
+            per_token += 2048 * max(1, len(free))  # working memory that grows with the context, on each GPU
         room = sum(free) - size * 1.02 - 1.2e9 * max(1, len(free))
         fits = int(room / per_token) if per_token > 0 else 32768
-        n = min(trained, 262144, max(8192, fits))
+        n = min(trained, max(8192, fits))
         return n if n == trained else n // 1024 * 1024
     except Exception as e:
         print("Could not work out the largest context (" + str(e)[:120] + "); using 16,384.", flush=True)

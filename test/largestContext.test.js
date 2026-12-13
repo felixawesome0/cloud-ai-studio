@@ -44,10 +44,10 @@ test('the largest context that fits the model and the GPU', () => {
   const [both, one, big, tiny, none, broken] = JSON.parse(py(`${FIT_CTX}
 import json
 G = 1e9
-print(json.dumps([_cc_fit_ctx("${f}", 9*G, [15.6*G, 15.6*G]), _cc_fit_ctx("${f}", 9*G, [15.6*G]), _cc_fit_ctx("${long}", 9*G, [15.6*G, 15.6*G]), _cc_fit_ctx("${small}", 2*G, [15.6*G]), _cc_fit_ctx("${f}", 15*G, [15.6*G]), _cc_fit_ctx("missing.gguf", 1, [1])]).replace("\\n", ""))`).split('\n').pop());
+print(json.dumps([_cc_fit_ctx("${f}", 9*G, [15.6*G, 15.6*G]), _cc_fit_ctx("${f}", 9*G, [15.6*G], False), _cc_fit_ctx("${long}", 9*G, [15.6*G, 15.6*G]), _cc_fit_ctx("${small}", 2*G, [15.6*G]), _cc_fit_ctx("${f}", 15*G, [15.6*G]), _cc_fit_ctx("missing.gguf", 1, [1])]).replace("\\n", ""))`).split('\n').pop());
   assert.equal(both, 40960, 'all the model was made for');
-  assert.ok(one > 24_000 && one < 40960 && one % 1024 === 0, `one T4: ${one}`);
-  assert.ok(big > 100_000 && big < 140_000, `two T4 and a long model: ${big}`);
+  assert.ok(one > 24_000 && one < 40960 && one % 1024 === 0, `one T4, 16-bit: ${one}`);
+  assert.ok(big > 180_000 && big < 235_000, `two T4 and a long model: ${big}`);
   assert.equal(tiny, 4096);
   assert.equal(none, 8192);
   assert.equal(broken, 16384);
@@ -56,29 +56,36 @@ print(json.dumps([_cc_fit_ctx("${f}", 9*G, [15.6*G, 15.6*G]), _cc_fit_ctx("${f}"
 test('the GPU program uses it, spreads over two GPUs only when needed, and goes down when memory is short', () => {
   const code = ggufChatCode({ hf_model: 'a/b', gguf_file: 'a.gguf', messages: [] });
   const load = code.slice(code.indexOf('_CC_CTX = int('), code.indexOf('llm = _models[KEY]'));
-  const run = (file, req, limit) => JSON.parse(py(`import os, re, glob, json, subprocess, time as _cc_time
+  const run = (file, req, limit, refuse = false, fa = true) => JSON.parse(py(`import os, re, glob, json, subprocess, time as _cc_time
 ${FIT_CTX}
 tried = []
 class Llama:
     def __init__(self, **k):
-        tried.append([k["n_ctx"], k.get("split_mode", 1)])
-        if k["n_ctx"] > ${limit}: raise ValueError("no memory")
+        q8 = k.get("type_k") == 8 and k.get("type_v") == 8
+        tried.append([k["n_ctx"], k.get("split_mode", 1), 8 if q8 else 16])
+        if (q8 and ${refuse ? 'True' : 'False'}) or k["n_ctx"] * (1 if q8 else 2) > ${limit}: raise ValueError("no memory")
 class llama_cpp:
     llama_supports_gpu_offload = staticmethod(lambda: True)
 class Out:
     def __init__(s, t): s.stdout = t
 subprocess.run = lambda a, **k: Out("GPU 0\\nGPU 1\\n" if "-L" in a else "14900\\n14900\\n")
 os.path.getsize = lambda p: 9e9
-MODEL_ID, FILE, REQ, _CC_FA, _models = "a/b", "a.gguf", ${req}, True, {}
+MODEL_ID, FILE, REQ, _CC_FA, _models = "a/b", "a.gguf", ${req}, ${fa ? 'True' : 'False'}, {}
 _cc_free_gpu = lambda: None
 _cc_stage = lambda *a, **k: None
 _cc_download = lambda m, f: ["${file}"]
 ${load}
 print(json.dumps(tried))`).split('\n').pop());
-  assert.deepEqual(run(gguf('d.gguf'), '{}', 1e9), [[40960, 1]], 'both GPUs for the full context');
-  assert.deepEqual(run(gguf('e.gguf', { context_length: 16384 }), '{}', 1e9), [[16384, 0]], 'one GPU is enough');
-  assert.deepEqual(run(gguf('d.gguf'), '{}', 12000).map((x) => x[0]), [40960, 40960, 20480, 10240]);
-  assert.deepEqual(run(gguf('d.gguf'), '{"n_ctx": 8192}', 1e9), [[8192, 0]], 'your own size is kept');
+  assert.deepEqual(run(gguf('d.gguf'), '{}', 1e9), [[40960, 0, 8]], 'the full context on one GPU');
+  const long = gguf('long.gguf', { context_length: 1_000_000 });
+  const [top] = run(long, '{}', 1e9);
+  assert.ok(top[0] > 180_000 && top[1] === 1, `both GPUs for a long context: ${top}`);
+  assert.deepEqual(run(gguf('e.gguf', { context_length: 16384 }), '{}', 1e9), [[16384, 0, 8]], 'one GPU is enough');
+  assert.deepEqual(run(gguf('d.gguf'), '{}', 12000).map((x) => [x[0], x[2]]), [[40960, 8], [40960, 8], [30720, 8], [40960, 16], [20480, 8], [10240, 8]]);
+  assert.deepEqual(run(gguf('d.gguf'), '{}', 1e9, true).map((x) => [x[0], x[2]]), [[40960, 8], [40960, 8], [30720, 8], [40960, 16]], 'a model that refuses 8-bit numbers');
+  assert.deepEqual(run(gguf('d.gguf'), '{"n_ctx": 8192}', 1e9, true).map((x) => x[2]), [8, 8, 16]);
+  assert.equal(run(gguf('d.gguf'), '{}', 1e9, false, false)[0][2], 16, 'without flash attention');
+  assert.deepEqual(run(gguf('d.gguf'), '{"n_ctx": 8192}', 1e9), [[8192, 0, 8]], 'your own size is kept');
   for (const [i, c] of [code, liveServerCode({ hf_model: 'a/b', gguf_file: 'a.gguf', n_ctx: 0, key: 'k' }), nodeCode({ role: 'head', files: ['a'] })].entries()) {
     fs.writeFileSync(path.join(dir, `p${i}.py`), c);
     py(`import ast; ast.parse(open(r"${path.join(dir, `p${i}.py`)}", encoding="utf-8").read())`);

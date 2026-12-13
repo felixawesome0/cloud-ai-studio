@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; media-src data: blob:; font-src 'self' data:; connect-src 'none'; frame-src http://127.0.0.1:* http://localhost:*">
+        content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; frame-src http://127.0.0.1:* http://localhost:*">
   <title>Cloud AI Studio</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="studio.css">
 </head>
 <body data-part="chat">
   <header class="titlebar" id="titlebar">
@@ -31,6 +32,7 @@
     <button class="nav" data-page="connectors" title="Plugins: apps and tools the AI can use"><svg viewBox="0 0 24 24" class="ico"><path d="M10 4.5h4v3a1.5 1.5 0 0 0 3 0v-.5h2.5v4.5H18a1.5 1.5 0 0 0 0 3h1.5v5H15v-1.5a1.5 1.5 0 0 0-3 0v1.5H4.5V15H6a1.5 1.5 0 0 0 0-3H4.5V7H10z"/></svg>Plugins</button>
     <hr>
     <div id="side-tools">
+        <button class="nav sub" data-page="studio" title="Studio: ready-made apps for pictures, video and sound"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5zM7 5v14M17 5v14"/></svg>Studio</button>
         <button class="nav sub" data-page="design"><svg viewBox="0 0 24 24" class="ico"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-1-.9-1.3-.9-2.2 0-.8.7-1.4 1.5-1.4h2.2a4.1 4.1 0 0 0 4.1-4.1C20.5 7 16.7 3.5 12 3.5z"/></svg>Design studio<span class="dot hidden" id="nav-design-dot"></span></button>
         <button class="nav sub" data-page="images"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17"/></svg>Image studio</button>
         <button class="nav sub" data-page="video"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M16 10.5l4.5-2.5v8L16 13.5z"/></svg>Video studio</button>
@@ -53,6 +55,7 @@
       <button class="side-item new-chat only-code" id="cd-new" title="A new conversation in the open project. The others stay in the list."><span class="plus-circle"><svg viewBox="0 0 24 24" class="ico"><path d="M12 6v12M6 12h12"/></svg></span>New session</button>
       <button class="nav-like only-code" id="dv-new"><svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></svg>New project</button>
       <button class="nav-like only-code" id="dv-open"><svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Open folder</button>
+      <button class="nav only-chat" data-page="studio" title="Studio: ready-made apps for pictures, video and sound"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5zM7 5v14M17 5v14"/></svg>Studio</button>
       <button class="nav" data-page="models"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c-2.4 2.4-3.5 5.2-3.5 8.5s1.1 6.1 3.5 8.5M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5M3.5 12h17"/></svg>Models</button>
       <button class="nav" data-page="gpu"><svg viewBox="0 0 24 24" class="ico"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.9 9.2 4.7 4.7 0 0 0 7 18.5z"/></svg>GPU Cloud<span class="dot hidden" id="nav-instances-dot"></span></button>
     </nav>
@@ -398,6 +401,22 @@
     </section>
 
     <!-- VIDEO STUDIO -->
+    <section class="page" id="page-studio">
+      <header class="st-top">
+        <span class="st-logo"><i><svg viewBox="0 0 24 24" class="st-i"><path d="M5 7h14M5 12h8M5 17h10"/></svg></i>Studio</span>
+        <button data-st-nav="explore">Explore</button>
+        <button data-st-nav="image" aria-haspopup="true" aria-expanded="false">Image</button>
+        <button data-st-nav="video" aria-haspopup="true" aria-expanded="false">Video</button>
+        <button data-st-nav="audio" aria-haspopup="true" aria-expanded="false">Audio</button>
+        <button data-st-nav="library">Library<span id="st-count"></span></button>
+        <span class="st-space"></span>
+        <button id="st-key">Models &amp; key</button>
+        <button class="st-gpu" id="st-gpu" title="Where the Studio runs"></button>
+      </header>
+      <div class="st-menu hidden" id="st-menu"></div>
+      <div class="st-view" id="st-view"></div>
+    </section>
+
     <section class="page page-wide" id="page-comfy">
       <div class="img-studio">
         <aside class="img-panel">
@@ -1428,6 +1447,7 @@
   <script src="chatLab.js"></script>
   <script src="workbench.js"></script>
   <script src="comfy.js"></script>
+  <script src="studio.js"></script>
   <script src="codeEditor.js"></script>
   <script src="runtime.js"></script>
   <script src="agents.js"></script>

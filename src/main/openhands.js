@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { isDangerous } = require('./agent');
 const { isLocal, toUrl } = require('./codeBrowser');
+const studioApps = require('./studioApps');
 
 const VERSION = '1.66.0';
 const PACKAGES = [`openhands-sdk==${VERSION}`, `openhands-tools==${VERSION}`];
@@ -65,6 +66,14 @@ function decide({ mode, root, tool, args = {}, pageUrl = '', hosts = new Set(), 
     if (args.start_image && !inside(root, args.start_image)) return { ask: true, why: `This sends a picture from outside the project folder to the GPU: ${args.start_image}` };
     return free || mode === 'edits' ? {} : { ask: true, why: 'This uses GPU time of your accounts.' };
   }
+  if (tool === 'studio_app') {
+    if (args.command === 'find') return {};
+    if (denied.write_file === 'deny') return { deny: 'Changing files is switched off in Agent permissions.' };
+    if (!args.path || !inside(root, args.path)) return { ask: true, why: 'This saves a file outside the project folder.' };
+    const out = studioFiles(args).find((f) => !inside(root, f));
+    if (out) return { ask: true, why: `This sends a file from outside the project folder to the GPU: ${out}` };
+    return free || mode === 'edits' ? {} : { ask: true, why: 'This uses GPU time of your accounts.' };
+  }
   if (tool === 'app_browser') {
     const url = args.command === 'open' ? toUrl(args.url) : pageUrl;
     if (!url || isLocal(url)) return {}; // the pages being built here (an address that can't be opened fails by itself)
@@ -73,6 +82,22 @@ function decide({ mode, root, tool, args = {}, pageUrl = '', hosts = new Set(), 
     return hosts.has(host) ? {} : { ask: true, why: `This opens or reads ${host}, a website outside this PC.` };
   }
   return { ask: true };
+}
+
+/** The inputs of a Studio app as the agent wrote them. */
+function studioInputs(args) {
+  const v = typeof args.inputs === 'string' ? JSON.parse(args.inputs || '{}') : args.inputs || {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('`inputs` must be a JSON object, e.g. {"image": "img/cup.png"}.');
+  return v;
+}
+/** The files among them. Anything unclear gives none: the app then refuses to run it. */
+function studioFiles(args) {
+  try {
+    const v = studioInputs(args);
+    return studioApps.get(args.app).inputs.filter((i) => studioApps.FILE_TYPES.has(i.type) && v[i.id]).map((i) => String(v[i.id]));
+  } catch (_) {
+    return [];
+  }
 }
 
 /** A session is called after its first request. */
@@ -92,8 +117,8 @@ class OpenHands {
    * @param {()=>object} [o.denied]            tool → 'allow' | 'ask' | 'deny' (Agent permissions)
    * @param {(pid:number)=>void} [o.killTree]
    */
-  constructor({ dir, server, browser, emit = () => {}, denied = () => ({}), media = null, spawnImpl = spawn, killTree = null }) {
-    Object.assign(this, { dir, server, browser, emit, denied, media, spawnImpl, killTree });
+  constructor({ dir, server, browser, emit = () => {}, denied = () => ({}), media = null, studio = null, spawnImpl = spawn, killTree = null }) {
+    Object.assign(this, { dir, server, browser, emit, denied, media, studio, spawnImpl, killTree });
     this.sessions = new Map(); // project folder → session
     this.installing = null;
   }
@@ -369,6 +394,7 @@ class OpenHands {
     } else if (m.type === 'confirm') this.onConfirm(s, m);
     else if (m.type === 'browser') await this.onBrowser(s, m);
     else if (m.type === 'media') await this.onMedia(s, m);
+    else if (m.type === 'studio') await this.onStudio(s, m);
     else if (m.type === 'done') this.finish(s, m.status, m.error);
   }
 
@@ -422,6 +448,43 @@ class OpenHands {
       };
       const got = await this.media({ media: a.media === 'video' ? 'video' : 'image', prompt: String(a.prompt || ''), file: at(a.path), shape: a.shape, seconds: a.seconds, image: a.start_image ? at(a.start_image) : undefined }, { signal: ctrl.signal, onStage });
       r = { ok: true, text: `Saved ${inside(s.root, got.file) ? path.relative(s.root, got.file) : got.file} (${got.model}, ${got.secs} s).` };
+    } catch (e) {
+      r = { ok: false, text: e.message };
+    }
+    if (s.media === ctrl) s.media = null;
+    if (s.proc === proc) this.write(s, { type: 'answer', id: m.id, ...r });
+  }
+
+  /** Finds or runs an app of the Studio; its result is saved in the project. */
+  async onStudio(s, m) {
+    const { proc } = s;
+    const a = m.args || {};
+    const ctrl = new AbortController();
+    s.media = ctrl;
+    let r;
+    try {
+      if (a.command === 'find') {
+        const apps = this.studio.find(a.query || '', 4);
+        r = { ok: true, text: apps.length ? JSON.stringify(apps) : 'No app fits these words. Try others, e.g. “background”, “upscale”, “product”, “music”.' };
+      } else {
+        const values = studioInputs(a);
+        const app = studioApps.get(a.app);
+        for (const i of app.inputs) if (studioApps.FILE_TYPES.has(i.type) && values[i.id]) values[i.id] = path.resolve(s.root, String(values[i.id]));
+        const to = path.resolve(s.root, a.path);
+        const onStage = (x) => {
+          if (s.proc !== proc) return;
+          s.stage = `${app.name}: ${String(x && x.stage ? x.stage : x)}`;
+          this.push(s);
+        };
+        const item = await this.studio.run({ app: app.id, values }, { signal: ctrl.signal, onStage });
+        const saved = item.files.map((f, n) => {
+          const dest = `${to.slice(0, to.length - path.extname(to).length)}${n ? `-${n + 1}` : ''}${path.extname(f.path)}`;
+          fs.mkdirSync(path.dirname(dest), { recursive: true });
+          fs.copyFileSync(f.path, dest);
+          return inside(s.root, dest) ? path.relative(s.root, dest) : dest;
+        });
+        r = { ok: true, text: `Saved ${saved.join(', ')} (${app.name}, ${Math.round(item.ms / 1000)} s).${item.note ? ` ${item.note}` : ''}` };
+      }
     } catch (e) {
       r = { ok: false, text: e.message };
     }

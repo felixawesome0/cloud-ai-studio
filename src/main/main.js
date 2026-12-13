@@ -500,6 +500,7 @@ const liveWaits = new Map(); // chat request id -> AbortController while its eng
 const liveText = new Map(); // chat request id -> text streamed so far
 const streamPrefix = new Map(); // chat request id -> text of earlier rounds (a reply that was continued automatically)
 let comfy = null; // ComfyService: pictures and video
+let studio = null; // StudioService: the Studio's apps
 const stoppedRequests = new Set(); // replies you stopped: never continued
 /** The text shown while a reply streams: earlier rounds + the round being written. */
 const withPrefix = (requestId, text) => (streamPrefix.has(requestId) ? require('./continueReply').join(streamPrefix.get(requestId), text) : text);
@@ -2490,6 +2491,56 @@ function registerIpc() {
     if (c) c.abort();
   });
 
+  // ---- the Studio: ready-made apps on the same GPUs (or your own ComfyUI)
+  const { StudioService, EXT: STUDIO_EXT } = require('./studioService');
+  const SM = require('./studioMedia');
+  studio = new StudioService({
+    dir: path.join(userDir(), 'studio'),
+    tmp: tmpDir,
+    config: () => comfy.config,
+    out: (kind) => dataDir.sub({ video: 'videos', audio: 'audio' }[kind] || 'images'),
+    token: new TokenStore(path.join(userDir(), 'huggingface.bin'), safeStorage),
+    gpu: comfyGpu,
+    limit: () => (kaggle.accounts().length ? KAGGLE_MAX_INPUT - 60 * 1024 : Infinity), // the workflow travels with the files
+    media: { ...SM, shrinkImage: (f, n, mask) => SM.shrinkImage(require('electron').nativeImage, f, n, mask) },
+    trash: (f) => shell.trashItem(f),
+  });
+  handle('st:meta', () => studio.meta());
+  handle('st:key', (key) => studio.setKey(key));
+  handle('st:access', (id) => studio.checkAccess(id));
+  handle('st:library', () => studio.list());
+  handle('st:remove', (id) => studio.remove(String(id)));
+  handle('st:run', (req) => studio.run(req || {}, { onStage: (stage) => send('st:stage', { id: String((req && req.id) || ''), stage: String(stage && stage.stage ? stage.stage : stage) }) }));
+  handle('st:stop', (id) => studio.stop(id));
+  handle('st:find', (query, max) => studio.find(String(query || ''), Math.min(20, Number(max) || 8)));
+  handle('st:ask', (text, files) => studio.ask(String(text || ''), (Array.isArray(files) ? files : []).map(String)));
+  handle('st:pick', async (type) => {
+    const ext = { image: ['png', 'jpg', 'jpeg', 'webp', 'bmp'], video: ['mp4', 'mov', 'webm', 'mkv', 'm4v'], audio: ['mp3', 'wav', 'flac', 'ogg', 'm4a', 'opus'] }[type];
+    if (!ext) throw new Error('This kind of file is not known.');
+    const r = await dialog.showOpenDialog(win, { title: 'Choose a file', properties: ['openFile'], filters: [{ name: { image: 'Pictures', video: 'Clips', audio: 'Sound' }[type], extensions: ext }] });
+    return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+  });
+  /** An example file that comes with the app, as a file on disk. */
+  handle('st:sample', (src) => {
+    const root = path.join(__dirname, '..', 'renderer', 'studio');
+    const from = path.join(root, path.relative('studio', path.normalize(String(src || ''))));
+    if (!from.startsWith(root + path.sep) || !fs.existsSync(from)) throw new Error('This example is missing.');
+    const to = path.join(userDir(), 'studio', 'examples', path.relative(root, from));
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, fs.readFileSync(from));
+    return to;
+  });
+  /** The area painted over a photo (white on black). */
+  handle('st:mask', (dataUrl) => {
+    const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+    if (!m) throw new Error('The painted area could not be read.');
+    const to = path.join(userDir(), 'studio', 'masks', `mask-${Date.now()}.png`);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, Buffer.from(m[1], 'base64'));
+    return to;
+  });
+  handle('st:kind', (p) => Object.keys(STUDIO_EXT).find((k) => STUDIO_EXT[k].test(String(p || ''))) || null);
+
   // Chat "make a picture of…": ComfyUI, or the Image studio's Photo / Art engine (Chat → Options).
   handle('studio:image', async (req) => {
     const text = String(req.prompt || '').slice(0, 4000);
@@ -3568,6 +3619,7 @@ Work only inside the project folder. Create or edit files with write_file (full 
       }
       return { file: to, model: r.model, secs: Math.round(r.ms / 1000) };
     },
+    studio,
     emit: (evt) => {
       send('code', evt);
       if (evt.confirm && win && !win.isFocused()) win.flashFrame(true);
