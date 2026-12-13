@@ -1,0 +1,1441 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; media-src data: blob:; font-src 'self' data:; connect-src 'none'; frame-src http://127.0.0.1:* http://localhost:*">
+  <title>Cloud AI Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-part="chat">
+  <header class="titlebar" id="titlebar">
+    <div class="tb-left">
+      <button class="icon-btn" id="tb-menu" aria-label="Menu" title="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" class="ico"><path d="M4.5 7h15M4.5 12h11M4.5 17h15"/></svg></button>
+      <button class="icon-btn" id="side-close" aria-label="Hide sidebar" title="Hide sidebar"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
+      <button class="icon-btn hidden" id="side-open" aria-label="Show sidebar" title="Show sidebar"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
+      <button class="icon-btn" id="tb-back" aria-label="Back" title="Back" disabled><svg viewBox="0 0 24 24" class="ico"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+      <button class="icon-btn" id="tb-forward" aria-label="Forward" title="Forward" disabled><svg viewBox="0 0 24 24" class="ico"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+      <div class="part-switch" role="tablist" aria-label="Part of the app">
+        <button class="active" data-part-go="chat" role="tab" aria-selected="true" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" class="ico"><path d="M4.5 5.5h15v10h-10l-5 4z"/></svg></button>
+        <button data-part-go="code" role="tab" aria-selected="false" aria-label="Code" title="Code"><svg viewBox="0 0 24 24" class="ico"><path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5l-3 14"/></svg><span class="dot warn hidden" id="part-code-dot" title="OpenHands needs your OK"></span></button>
+      </div>
+    </div>
+    <div class="tb-title" id="tb-title"></div>
+  </header>
+  <nav class="app-menu hidden" id="app-menu" aria-label="Menu">
+    <button class="nav" data-page="chat"><svg viewBox="0 0 24 24" class="ico"><path d="M4.5 5.5h15v10h-10l-5 4z"/></svg>Chat</button>
+    <button class="nav" data-page="dev"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 10l2.5 2-2.5 2M12.5 15h4"/></svg>Code</button>
+    <button class="nav" data-page="projects"><svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Projects</button>
+    <button class="nav" data-page="library" title="Library: every file the AI made"><svg viewBox="0 0 24 24" class="ico"><rect x="4" y="4.5" width="4" height="15" rx="1"/><rect x="10" y="4.5" width="4" height="15" rx="1"/><path d="M16.2 5.6l3.6-1 3.1 13.6-3.6 1z" transform="translate(-2.4 .4)"/></svg>Library</button>
+    <button class="nav" data-page="canvas" title="Workflows: connect steps and agents on a canvas"><svg viewBox="0 0 24 24" class="ico"><circle cx="6" cy="6.5" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="6" cy="17.5" r="2.2"/><path d="M8.2 6.8c4 .4 4.6 4.9 7.6 5.1M8.2 17.2c4-.4 4.6-4.9 7.6-5.1"/></svg>Workflows</button>
+    <button class="nav" data-page="connectors" title="Plugins: apps and tools the AI can use"><svg viewBox="0 0 24 24" class="ico"><path d="M10 4.5h4v3a1.5 1.5 0 0 0 3 0v-.5h2.5v4.5H18a1.5 1.5 0 0 0 0 3h1.5v5H15v-1.5a1.5 1.5 0 0 0-3 0v1.5H4.5V15H6a1.5 1.5 0 0 0 0-3H4.5V7H10z"/></svg>Plugins</button>
+    <hr>
+    <div id="side-tools">
+        <button class="nav sub" data-page="design"><svg viewBox="0 0 24 24" class="ico"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-1-.9-1.3-.9-2.2 0-.8.7-1.4 1.5-1.4h2.2a4.1 4.1 0 0 0 4.1-4.1C20.5 7 16.7 3.5 12 3.5z"/></svg>Design studio<span class="dot hidden" id="nav-design-dot"></span></button>
+        <button class="nav sub" data-page="images"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17"/></svg>Image studio</button>
+        <button class="nav sub" data-page="video"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M16 10.5l4.5-2.5v8L16 13.5z"/></svg>Video studio</button>
+        <button class="nav sub" data-page="comfy" title="ComfyUI: pictures and video made by workflows"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="4.5" width="7" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="6" rx="1.5"/><path d="M10.5 7.5h3a2 2 0 0 1 2 2v4"/></svg>ComfyUI</button>
+        <button class="nav sub" data-page="writing"><svg viewBox="0 0 24 24" class="ico"><path d="M5 19.5h14M6 15.5l9.5-9.5 3 3-9.5 9.5H6z"/></svg>Writing &amp; research</button>
+        <button class="nav sub" data-page="agent"><svg viewBox="0 0 24 24" class="ico"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8"/></svg>Tasks &amp; permissions<span class="dot" id="nav-agent-dot"></span></button>
+        <button class="nav sub" data-page="home"><svg viewBox="0 0 24 24" class="ico"><path d="M4.5 11 12 4.5l7.5 6.5v8.5h-5v-5h-5v5h-5z"/></svg>Overview</button>
+        <button class="nav sub" data-page="history"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.8 1.8"/></svg>Job history</button>
+        <button class="nav" data-page="run"><svg viewBox="0 0 24 24" class="ico"><path d="M8.5 8l-4 4 4 4M15.5 8l4 4-4 4"/></svg>Code runner</button>
+    </div>
+    <hr>
+    <button class="nav" id="nav-settings"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/></svg>Settings</button>
+  </nav>
+  <div class="app-menu hidden" id="more-menu" role="menu"></div>
+  <aside class="sidebar" id="sidebar">
+    <nav class="side-nav">
+      <button class="side-item new-chat only-chat" id="chat-new"><span class="plus-circle"><svg viewBox="0 0 24 24" class="ico"><path d="M12 6v12M6 12h12"/></svg></span>New chat</button>
+      <button class="nav only-chat" id="nav-search" title="Search chats (Ctrl+K)"><svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search chats</button>
+      <button class="nav only-chat" data-page="agents"><svg viewBox="0 0 24 24" class="ico"><rect x="5" y="8" width="14" height="10.5" rx="3"/><path d="M12 4.5V8M9.5 13h.01M14.5 13h.01M3 12.5v2M21 12.5v2"/></svg>AI agents<span class="dot hidden" id="nav-team-dot"></span></button>
+      <button class="side-item new-chat only-code" id="cd-new" title="A new conversation in the open project. The others stay in the list."><span class="plus-circle"><svg viewBox="0 0 24 24" class="ico"><path d="M12 6v12M6 12h12"/></svg></span>New session</button>
+      <button class="nav-like only-code" id="dv-new"><svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></svg>New project</button>
+      <button class="nav-like only-code" id="dv-open"><svg viewBox="0 0 24 24" class="ico"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Open folder</button>
+      <button class="nav" data-page="models"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c-2.4 2.4-3.5 5.2-3.5 8.5s1.1 6.1 3.5 8.5M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5M3.5 12h17"/></svg>Models</button>
+      <button class="nav" data-page="gpu"><svg viewBox="0 0 24 24" class="ico"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.9 9.2 4.7 4.7 0 0 0 7 18.5z"/></svg>GPU Cloud<span class="dot hidden" id="nav-instances-dot"></span></button>
+    </nav>
+    <div class="dev-new hidden only-code" id="dv-new-form">
+      <input id="dv-new-name" placeholder="Project name">
+      <select id="dv-new-template" aria-label="Template"></select>
+      <div class="row"><button class="btn primary small" id="dv-new-go">Create</button><button class="btn ghost small" id="dv-new-cancel">Cancel</button></div>
+      <div class="row"><input id="dv-clone-url" class="grow" placeholder="or github.com/owner/repo"><button class="btn small" id="dv-clone">Clone</button></div>
+    </div>
+    <div class="studio-list only-code" id="dv-projects" aria-label="Projects and their sessions"></div>
+    <div class="studio-list only-chat" id="chat-list" aria-label="Conversations"></div>
+    <div class="sidebar-foot">
+      <select class="acct-select hidden" id="foot-switch" aria-label="Active account"></select>
+      <div class="foot-row">
+        <button class="foot-user" id="foot-user" title="Accounts">
+          <span class="foot-avatar" id="foot-avatar">?</span>
+          <span class="foot-text"><span id="foot-status">Not connected</span><span class="foot-sub" id="foot-sub">Settings</span></span>
+        </button>
+        <button class="icon-btn" id="open-settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <!-- HOME -->
+    <section class="page page-wide wb-page" id="page-home"><div id="home-root"></div></section>
+    <!-- PROJECTS (list) and one PROJECT (tabs: Chat · Code · Files · History · Preview) -->
+    <section class="page page-wide wb-page" id="page-projects"><div id="projects-root"></div></section>
+    <section class="page page-wide wb-page" id="page-project"><div id="project-root"></div></section>
+    <!-- GPU CLOUD: providers, health, loaded models, runtime settings -->
+    <section class="page page-wide wb-page" id="page-gpu"><div id="instances-root"></div></section>
+    <!-- AGENTS: the agent registry and agent team runs -->
+    <section class="page page-wide wb-page" id="page-agents"><div id="agents-root"></div></section>
+    <!-- CANVAS -->
+    <section class="page page-wide wb-page" id="page-canvas"><div id="canvas-root" class="canvas-root"></div></section>
+    <!-- LIBRARY: every file the AI made, across chats -->
+    <section class="page page-wide wb-page" id="page-library"><div id="library-root"></div></section>
+    <!-- CONNECTED APPS -->
+    <section class="page page-wide wb-page" id="page-connectors"><div id="connectors-root"></div></section>
+    <!-- CHAT -->
+    <section class="page page-wide" id="page-chat">
+      <div class="chat-top">
+        <div class="chat-head-title" id="chat-head-title"></div>
+        <button class="cloud-status" id="cloud-status" title="GPU Cloud" aria-live="polite"><span class="cs-dot"></span><span id="cloud-status-text">Checking the cloud…</span></button>
+        <div class="row chat-top-acts">
+          <div class="gpu-pick">
+            <button class="btn ghost small" id="gpu-btn" title="Pick the GPU for this chat, start or end it, and choose its model">GPU: Auto</button>
+            <div class="gpu-pop hidden" id="gpu-pop" role="dialog" aria-label="GPU providers"></div>
+          </div>
+          <button class="icon-btn" data-tl="chat" aria-label="Timeline" title="Timeline: Every prompt in this chat: rewind to any of them"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.8 1.8"/></svg></button>
+          <button class="icon-btn" id="chat-export" aria-label="Export" title="Save this chat as Markdown or JSON"><svg viewBox="0 0 24 24" class="ico"><path d="M12 15V4.5M7.5 8.5 12 4l4.5 4.5M5 14v3.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V14"/></svg></button>
+          <button class="icon-btn" id="activity-btn" aria-label="Activity" title="Activity: what is happening behind the scenes"><svg viewBox="0 0 24 24" class="ico"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></button>
+          <button class="icon-btn env-btn" aria-label="Environment and context" title="Environment and context"><svg viewBox="0 0 24 24" class="ico"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg></button>
+          <button class="icon-btn" id="ws-btn" aria-label="Files" title="This chat's files and the background tasks working on them"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/></svg></button>
+        </div>
+      </div>
+      <!-- the project of this chat (on its own row, below the top bar) -->
+      <div class="chat-project-bar hidden" id="chat-project-bar"></div>
+      <div class="chat-body">
+        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <aside class="computer hidden" id="computer-panel" aria-label="What the AI is doing and what it made"></aside>
+        <aside class="activity hidden" id="activity-panel" aria-label="Activity">
+          <div class="row between"><h3 class="act-h">Activity</h3><button class="icon-btn" id="activity-close" aria-label="Close activity">✕</button></div>
+          <p class="muted tiny">What your GPU accounts are doing right now: waiting, starting a machine, downloading, loading, writing.</p>
+          <div id="activity-list"></div>
+        </aside>
+        <aside class="ws-panel hidden" id="ws-panel" aria-label="Workspace">
+          <div class="row between"><h3 class="act-h">🗂 Workspace</h3><button class="icon-btn" id="ws-close" aria-label="Close workspace">✕</button></div>
+          <div class="ws-tabs" role="tablist">
+            <button class="ws-tab active" data-tab="files" role="tab">Files</button>
+            <button class="ws-tab" data-tab="activity" role="tab">Activity</button>
+          </div>
+          <div class="ws-body" id="ws-body"></div>
+        </aside>
+      </div>
+      <div class="composer-wrap">
+        <h1 class="welcome" id="chat-welcome"><svg class="welcome-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 6a6 6 0 0 0 0 12h2v-2.4H7a3.6 3.6 0 1 1 0-7.2h2V6H7Zm10 0h-2v2.4h2a3.6 3.6 0 1 1 0 7.2h-2V18h2a6 6 0 0 0 0-12ZM8 10.8h8v2.4H8v-2.4Z"/></svg><span id="chat-welcome-text">Welcome</span></h1>
+        <div class="task-progress hidden" id="task-progress"></div>
+        <div class="composer" id="composer">
+          <div class="chips chat-docs" id="chat-docs"></div>
+          <div class="chips" id="chat-attachments"></div>
+          <div class="composer-line">
+            <button class="icon-btn round" id="chat-attach" title="Attach files (documents, images, code…)" aria-label="Attach files">
+              <svg viewBox="0 0 24 24" class="ico ico-plus"><path d="M12 6v12M6 12h12"/></svg>
+              <svg viewBox="0 0 24 24" class="ico ico-clip"><path d="M19 11.5l-7.3 7.3a4.6 4.6 0 0 1-6.5-6.5l7.6-7.6a3 3 0 0 1 4.3 4.3l-7.4 7.4a1.5 1.5 0 0 1-2.1-2.1l6.8-6.8"/></svg>
+            </button>
+            <textarea id="chat-text" rows="1" placeholder="Ask anything or create a project…" aria-label="Message"></textarea>
+            <span class="rec-indicator hidden" id="rec-indicator" role="status"></span>
+            <button class="send-btn primary" id="chat-send" aria-label="Send">↑</button>
+            <button class="icon-btn round mic-btn" id="chat-mic" aria-label="Voice input: hold to talk" title="Hold to talk (or press Enter to start and again to stop). Your words are transcribed on your GPU account and put in the message box.">
+              <svg viewBox="0 0 24 24" class="ico"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg>
+            </button>
+          </div>
+        </div>
+          <div class="composer-bar">
+            <button class="chip-toggle on" id="auto-model-btn" aria-pressed="true" title="Auto model: each request goes to the best model that is available for it. Pick a model in the menu on the right to pin it instead.">✦ Auto model</button>
+            <button class="chip-toggle" id="auto-agents-btn" aria-pressed="false" title="Auto agents: big, multi-part goals are planned by a supervisor and done by a team of agents (research, coding, documents…)">👥 Auto agents</button>
+            <select id="mode-select" class="mode-select" aria-label="Mode" title="What the message makes (Auto works it out from what you write)">
+              <optgroup label="Mode">
+                <option value="m:auto">Auto</option><option value="m:instant">Instant</option><option value="m:thinking">Thinking</option><option value="m:research">Deep Research</option><option value="agent">Agent</option><option value="m:swarm">Swarm</option><option value="m:creative">Creative</option>
+              </optgroup>
+              <optgroup label="Make">
+                <option value="image">Image</option><option value="edit">Edit image</option><option value="video">Video</option><option value="app">App</option>
+              </optgroup>
+            </select>
+            <div class="mode-tabs" role="tablist" aria-label="Mode">
+              <button class="mode-tab active" data-mode="chat" role="tab" title="Understands what you ask: chat, pictures, edits, documents, videos, tasks">Auto</button>
+              <button class="mode-tab" data-mode="image" role="tab">Image</button>
+              <button class="mode-tab" data-mode="edit" role="tab" title="Upload a picture and say what to change">Edit image</button>
+              <button class="mode-tab" data-mode="video" role="tab">Video</button>
+              <button class="mode-tab" data-mode="app" role="tab" title="Build an app or game with a live preview; then keep asking for changes">App</button>
+              <button class="mode-tab" data-mode="agent" role="tab">Agent</button>
+            </div>
+            <button class="web-toggle" id="web-toggle" title="Use the internet: Auto = when the question needs fresh information">🌐 Web: Auto</button>
+            <span class="grow"></span>
+            <select id="chat-model" aria-label="Chat model"></select>
+            <button class="icon-btn" id="chat-goto-models" title="Find more models" aria-label="Find more models">
+              <svg viewBox="0 0 24 24" class="ico sm"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+            </button>
+            <button class="ctx-ring env-btn" id="chat-ring" aria-label="Context" title="Context"></button>
+          </div>
+        <div class="composer-opts">
+          <span class="muted tiny" id="mode-hint">Just ask: “build me a … app”, “make an Excel sheet for…”, “a Word document / PowerPoint about…”, attach a .docx/.xlsx/.pptx and say what to change, “make a picture of…”, “a 1 minute explainer video about…”, “write my final year project on…”. Then keep talking to change what was made. Type /help for every command.</span>
+          <details class="chat-opts">
+            <summary class="muted tiny">Options</summary>
+            <div class="opts-grid">
+              <label class="inline small">Temperature <input type="number" id="chat-temp" class="num" min="0" max="2" step="0.1" value="0.7"></label>
+              <label class="inline small">Reply limit (tokens) <input type="number" id="chat-max" class="num" min="16" step="1" value="" placeholder="No limit" title="Empty = no limit: the reply goes on until it is finished. A number stops it there."></label>
+              <label class="inline small" title="ComfyUI uses the models chosen on its page (Tools → ComfyUI)">Pictures and video <select id="media-engine"><option value="comfy">ComfyUI</option><option value="builtin">Built-in</option></select></label>
+              <label class="inline small">Image size <select id="img-size"><option>512x512</option><option>768x768</option><option>1024x576</option><option>576x1024</option></select></label>
+              <label class="inline small">Image editing <select id="edit-mode"><option value="auto">Automatic</option><option value="edit">Precise edit (keep the photo)</option><option value="restyle">Re-imagine the whole image</option></select></label>
+              <label class="inline small">Re-imagine strength <input type="number" id="edit-strength" class="num" min="0.1" max="0.95" step="0.05" value="0.6"></label>
+              <label class="inline small">Versions <select id="edit-n"><option value="1">1</option><option value="2">2</option><option value="4">4</option></select></label>
+              <label class="inline small">Video length <select id="vid-secs"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option></select></label>
+            </div>
+            <details class="adv-opts"><summary class="muted tiny">Advanced: sampling, thinking, structured output</summary>
+            <div class="opts-grid">
+              <label class="inline small" title="Only pick from the most likely words adding up to this share (1 = off)">Top P <input type="number" id="chat-top-p" class="num" min="0.01" max="1" step="0.05" placeholder="auto"></label>
+              <label class="inline small" title="Only pick from this many most likely words (0 = off)">Top K <input type="number" id="chat-top-k" class="num" min="0" max="500" step="1" placeholder="auto"></label>
+              <label class="inline small" title="Drop words less likely than this share of the top word">Min P <input type="number" id="chat-min-p" class="num" min="0" max="1" step="0.01" placeholder="auto"></label>
+              <label class="inline small" title="Above 1 discourages repeating itself">Repeat penalty <input type="number" id="chat-repeat" class="num" min="0.5" max="2.5" step="0.05" placeholder="auto"></label>
+              <label class="inline small" title="The same seed and settings give the same reply">Seed <input type="number" id="chat-seed" class="num" min="0" step="1" placeholder="random"></label>
+              <label class="inline small" title="The reply stops at any of these (comma separated)">Stop at <input type="text" id="chat-stop" class="num wide-num" placeholder="e.g. ###"></label>
+              <label class="check small" title="Reasoning models (Qwen3, DeepSeek-R1…) think first; the thinking is shown folded above the answer. Off = they answer straight away."><input type="checkbox" id="chat-thinking"> Show thinking</label>
+              <label class="check small" title="The reply is JSON that matches this schema (structured output)"><input type="checkbox" id="chat-json"> Structured output (JSON)</label>
+            </div>
+            <textarea id="chat-json-schema" class="hidden" rows="3" spellcheck="false" placeholder='JSON schema, e.g. {"type":"object","properties":{"name":{"type":"string"}},"required":["name"]} — leave empty for any JSON'></textarea>
+            </details>
+            <div class="row presets-row">
+              <label class="inline small">Preset <select id="chat-preset"><option value="">—</option></select></label>
+              <button class="btn small ghost" id="preset-save" title="Save the system prompt and these settings under a name">Save as preset…</button>
+              <button class="btn small ghost" id="preset-delete">Delete</button>
+            </div>
+            <label class="small">System prompt<textarea id="chat-system" rows="2" placeholder="Leave empty for the built-in style: direct, well organised, correctly punctuated, no filler."></textarea></label>
+          </details>
+        </div>
+        <div class="chat-route" id="chat-route"></div>
+        <div class="gpu-auto-note" id="gpu-auto-note"><svg viewBox="0 0 24 24" class="ico sm"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.9 9.2 4.7 4.7 0 0 0 7 18.5z"/></svg>Automatic cloud GPU selection</div>
+      </div>
+    </section>
+
+    <!-- DESIGN STUDIO -->
+    <section class="page page-wide" id="page-design">
+      <header class="page-head row between"><div><h1>Design studio</h1><p>Presentations, documents, graphics, websites and logos, made on your GPUs.</p></div><button class="btn ghost small tl-btn" data-tl="design" title="Your steps in this tool: continue an old session or rewind to any step">🕘 Timeline</button></header>
+      <div class="design">
+        <aside class="design-side">
+          <div class="kind-list" role="tablist" aria-label="What to make">
+            <button class="kind active" data-kind="deck" role="tab"><span>📊</span><b>Presentation</b><small>PowerPoint .pptx · PDF</small></button>
+            <button class="kind" data-kind="doc" role="tab"><span>📄</span><b>Document</b><small>Word .docx</small></button>
+            <button class="kind" data-kind="graphic" role="tab"><span>🎨</span><b>Graphic</b><small>Posts, posters, flyers, cards</small></button>
+            <button class="kind" data-kind="site" role="tab"><span>🌐</span><b>Website</b><small>Landing page .html</small></button>
+            <button class="kind" data-kind="logo" role="tab"><span>✒️</span><b>Logo</b><small>SVG · PNG</small></button>
+          </div>
+          <h3 class="side-h">Recent designs</h3>
+          <div class="design-recent" id="design-recent"></div>
+          <button class="btn ghost small" id="design-folder">📁 Open designs folder</button>
+        </aside>
+        <div class="design-main">
+          <div class="card" id="design-create">
+            <h2 id="design-title">New presentation</h2>
+            <textarea id="design-brief" rows="4" placeholder="Describe it…"></textarea>
+            <div class="row wrap" id="design-opts"></div>
+            <div class="row wrap">
+              <label class="inline small"><input type="radio" name="design-mode" value="ai" checked> Write it with AI</label>
+              <label class="inline small"><input type="radio" name="design-mode" value="outline"> Use my text exactly (no AI)</label>
+              <label class="inline small" id="design-images-wrap"><input type="checkbox" id="design-images"> Add AI pictures (slower)</label>
+              <button class="btn small" id="design-source">📎 Use a file as source</button>
+              <span class="chip hidden" id="design-source-chip"></span>
+            </div>
+            <div class="theme-row" id="design-themes" role="radiogroup" aria-label="Colour theme"></div>
+            <div class="row">
+              <button class="btn primary lg" id="design-go">✨ Create</button>
+              <button class="btn danger hidden" id="design-stop">Stop</button>
+              <span class="muted small" id="design-status"></span>
+            </div>
+            <p class="muted tiny" id="design-model-note"></p>
+          </div>
+
+          <div class="card hidden" id="design-result">
+            <div class="row between wrap">
+              <h2 id="design-result-title" class="m0">Result</h2>
+              <div class="row wrap" id="design-export"></div>
+            </div>
+            <div class="design-warn hidden" id="design-warn"></div>
+            <div class="row wrap" id="design-tools"></div>
+            <div class="theme-row" id="design-result-themes" role="radiogroup" aria-label="Change colours"></div>
+            <div class="row">
+              <input id="design-change" class="grow" placeholder="Change with AI, e.g. “make it more formal”, “add a slide about pricing”, “shorter headline”">
+              <button class="btn" id="design-apply">Apply</button>
+            </div>
+            <div id="design-preview" class="design-preview"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMAGE STUDIO -->
+    <section class="page page-wide" id="page-images">
+      <div class="img-studio">
+        <aside class="img-panel">
+          <div class="seg img-tabs" role="tablist">
+            <button class="active" data-itab="create">Create</button>
+            <button data-itab="edit">Edit</button>
+          </div>
+          <button class="btn ghost small tl-btn" data-tl="images" title="Your steps in this tool: continue an old session or rewind to any step">🕘 Timeline</button>
+
+          <div class="itab" id="itab-create">
+            <label>Describe the picture<textarea id="ig-prompt" rows="4" placeholder="A cozy wooden cabin by a frozen lake at sunrise, soft mist, warm light in the windows"></textarea></label>
+            <div class="ig-label">Style</div>
+            <div class="chip-row" id="ig-styles"></div>
+            <div class="ig-label">Shape</div>
+            <div class="chip-row" id="ig-aspects"></div>
+            <div class="row">
+              <label class="grow">Engine<select id="ig-engine"></select></label>
+              <label>Pictures<select id="ig-n"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+            </div>
+            <details class="ig-more">
+              <summary>More options</summary>
+              <label>Avoid (negative prompt)<input id="ig-neg" placeholder="e.g. people, text, dark"></label>
+              <div class="row">
+                <label class="grow">Seed <span class="muted">(same seed = same picture)</span><input id="ig-seed" type="number" min="0" placeholder="random"></label>
+                <label>Steps<input id="ig-steps" type="number" min="1" max="60" class="num" placeholder="auto"></label>
+                <label>Guidance<input id="ig-cfg" type="number" min="0" max="15" step="0.5" class="num" placeholder="auto"></label>
+              </div>
+            </details>
+            <button class="btn primary lg wide" id="ig-go">✨ Generate</button>
+            <p class="muted tiny">Runs on your Colab or Kaggle GPU. The first picture of a session loads the engine (a minute or two); after that each picture takes seconds.</p>
+          </div>
+
+          <div class="itab hidden" id="itab-edit">
+            <p class="muted small hidden" id="ie-none">Open a picture, or create one, to edit it.</p>
+            <div class="ie-group">
+              <h4>Describe a change</h4>
+              <input id="ie-prompt" placeholder="e.g. make it night time with stars">
+              <div class="row">
+                <select id="ie-mode"><option value="auto">Automatic</option><option value="edit">Keep the photo, change details</option><option value="restyle">Re-imagine the whole picture</option></select>
+                <button class="btn primary" id="ie-apply">Apply</button>
+              </div>
+            </div>
+            <div class="ie-group">
+              <h4>Paint over an area</h4>
+              <div class="row">
+                <button class="btn" id="ie-brush">🖌 Paint</button>
+                <label class="inline small grow">Brush <input type="range" id="ie-size" min="8" max="200" value="48"></label>
+                <button class="btn ghost small" id="ie-clear">Clear</button>
+              </div>
+              <input id="ie-fill-prompt" placeholder="What should be there? e.g. a red sports car">
+              <div class="row">
+                <button class="btn primary" id="ie-fill">Fill area</button>
+                <button class="btn" id="ie-remove">Remove object</button>
+              </div>
+            </div>
+            <div class="ie-group">
+              <h4>Expand the picture</h4>
+              <div class="row">
+                <select id="ie-expand-amt"><option value="0.25">+25%</option><option value="0.5" selected>+50%</option><option value="1">+100%</option></select>
+                <div class="chip-row small-chips" id="ie-dirs">
+                  <button class="chip-btn on" data-dir="left">Left</button><button class="chip-btn on" data-dir="right">Right</button><button class="chip-btn" data-dir="top">Top</button><button class="chip-btn" data-dir="bottom">Bottom</button>
+                </div>
+              </div>
+              <input id="ie-expand-prompt" placeholder="Optional: what the new area shows">
+              <button class="btn" id="ie-expand">Expand</button>
+            </div>
+            <div class="ie-group">
+              <h4>Enhance</h4>
+              <div class="row">
+                <button class="btn" id="ie-up2">Upscale ×2</button>
+                <button class="btn" id="ie-up4">Upscale ×4</button>
+                <button class="btn" id="ie-bg">Remove background</button>
+              </div>
+            </div>
+            <div class="ie-group">
+              <h4>Adjust <span class="muted tiny">(instant, on this PC)</span></h4>
+              <label class="inline small">Brightness <input type="range" id="ia-bright" min="50" max="150" value="100"></label>
+              <label class="inline small">Contrast <input type="range" id="ia-contrast" min="50" max="150" value="100"></label>
+              <label class="inline small">Saturation <input type="range" id="ia-sat" min="0" max="200" value="100"></label>
+              <label class="inline small">Warmth <input type="range" id="ia-warm" min="-50" max="50" value="0"></label>
+              <div class="row">
+                <button class="btn small" id="ia-rotl" title="Rotate left">⟲</button>
+                <button class="btn small" id="ia-rotr" title="Rotate right">⟳</button>
+                <button class="btn small" id="ia-fliph" title="Flip horizontally">⇋</button>
+                <button class="btn small" id="ia-flipv" title="Flip vertically">⇵</button>
+                <select id="ia-crop" title="Crop"><option value="">No crop</option><option value="1:1">Crop 1:1</option><option value="4:3">Crop 4:3</option><option value="3:2">Crop 3:2</option><option value="16:9">Crop 16:9</option><option value="9:16">Crop 9:16</option><option value="4:5">Crop 4:5</option></select>
+              </div>
+              <div class="row">
+                <button class="btn primary small" id="ia-apply">Apply adjustments</button>
+                <button class="btn ghost small" id="ia-reset">Reset</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="img-main">
+          <div class="img-toolbar">
+            <button class="btn small" id="is-open">📂 Open picture</button>
+            <button class="btn ghost small" id="is-undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+            <button class="btn ghost small" id="is-redo" title="Redo (Ctrl+Y)">↷ Redo</button>
+            <button class="btn ghost small" id="is-compare" title="Hold to see the previous version">◐ Compare</button>
+            <span class="grow"></span>
+            <span class="muted small" id="is-status"></span>
+            <button class="btn ghost small" id="is-chat">💬 Use in chat</button>
+            <button class="btn small primary" id="is-save">💾 Save as…</button>
+          </div>
+          <div class="stage" id="is-stage">
+            <div class="stage-empty" id="is-empty">
+              <div class="stage-empty-ic">🖼</div>
+              <b>Create a picture on the left, or open one to edit</b>
+              <span class="muted small">Pictures are saved in Documents\Colab Connect\Images.</span>
+            </div>
+            <div class="stage-wrap hidden" id="is-wrap">
+              <canvas id="is-canvas"></canvas>
+              <canvas id="is-mask"></canvas>
+            </div>
+            <div class="stage-busy hidden" id="is-busy"><div class="spinner"></div><span id="is-busy-text">Working…</span></div>
+          </div>
+          <div class="img-results hidden" id="is-results"></div>
+          <div class="row between"><h3 class="m0">Recent pictures</h3><button class="btn ghost small" id="is-folder">📁 Open folder</button></div>
+          <div class="img-gallery" id="is-gallery"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIDEO STUDIO -->
+    <section class="page page-wide" id="page-comfy">
+      <div class="img-studio">
+        <aside class="img-panel">
+          <div class="seg img-tabs" role="tablist">
+            <button class="active" data-cukind="image">Picture</button>
+            <button data-cukind="video">Video</button>
+          </div>
+          <label>Describe it<textarea id="cu-prompt" rows="5" placeholder="A red fox walks through fresh snow in a pine forest, low winter sun, slow camera move"></textarea></label>
+          <label>Model<select id="cu-model"></select></label>
+          <p class="muted tiny m0">Chat and Code use this model too.</p>
+          <div class="row">
+            <label class="grow">Shape<select id="cu-shape"><option value="">Automatic</option><option value="square">Square</option><option value="wide">Wide</option><option value="tall">Tall</option></select></label>
+            <label id="cu-n-wrap">Pictures<select id="cu-n"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+            <label id="cu-secs-wrap" class="hidden">Length<select id="cu-secs"><option value="2">2 s</option><option value="3" selected>3 s</option><option value="5">5 s</option></select></label>
+          </div>
+          <div class="cu-start"><span class="small">Start from a picture</span><span class="muted small" id="cu-image-name"></span><button class="btn small" id="cu-image">Choose…</button><button class="btn ghost small hidden" id="cu-image-clear" aria-label="Remove the start picture">✕</button></div>
+          <details class="ig-more">
+            <summary>More options</summary>
+            <label>Avoid (negative prompt)<input id="cu-neg" placeholder="e.g. people, text, dark"></label>
+            <label>Seed <span class="muted">(same seed = same result)</span><input id="cu-seed" type="number" min="0" placeholder="random"></label>
+          </details>
+          <button class="btn primary" id="cu-go">Make</button>
+          <button class="btn hidden" id="cu-stop">Stop</button>
+        </aside>
+        <div class="grow cu-main">
+          <div class="cu-busy hidden" id="cu-busy"><span class="spinner"></span><span id="cu-busy-text"></span></div>
+          <p class="muted cu-empty" id="cu-empty">Your pictures and videos appear here.</p>
+          <div class="cu-results" id="cu-results"></div>
+          <div class="card">
+            <h3 class="m0">Where ComfyUI runs</h3>
+            <select id="cu-where" aria-label="Where ComfyUI runs"><option value="gpu">On my GPU accounts (Kaggle, Colab)</option><option value="own">On my own ComfyUI (this PC or a server)</option></select>
+            <div id="cu-own" class="row hidden"><input class="grow" id="cu-address" aria-label="Address of your ComfyUI" placeholder="http://127.0.0.1:8188"><button class="btn small" id="cu-test">Test</button><button class="btn small" id="cu-editor">Open its editor</button></div>
+            <p class="muted small m0" id="cu-where-note"></p>
+          </div>
+          <div class="card">
+            <div class="row between"><h3 class="m0">My workflows</h3><button class="btn small" id="cu-add">Add a workflow…</button></div>
+            <div id="cu-workflows"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page page-wide" id="page-video">
+      <header class="vs-head">
+        <div class="vs-head-title"><h1>Video studio</h1><p>Turn an idea, a script, a manga or a gallery of pictures into a narrated video. Shots render in parallel on all the GPU accounts you choose.</p></div>
+        <div class="vs-project">
+          <span class="small"><b>Project</b></span>
+          <select id="vs-proj" class="grow" aria-label="Video project"></select>
+          <button class="btn small" id="vs-proj-new">＋ New</button>
+          <button class="btn ghost small" data-tl="video" title="Every step of this project: rewind to any of them">🕘 Timeline</button>
+          <button class="btn small" id="vs-chat-toggle" aria-controls="vs-chatpanel" aria-expanded="true" title="Show or hide the chats of your video projects">💬 Chats <span class="vs-tab-badge" id="vs-chat-count"></span></button>
+        </div>
+      </header>
+      <nav class="vs-steps" aria-label="Video studio steps">
+        <button class="vs-step" data-vstep="story"><span class="vs-step-n">1</span><span><b>Story</b><span class="muted tiny" id="vs-step-story">Idea, script or pictures</span></span></button>
+        <button class="vs-step" data-vstep="board"><span class="vs-step-n">2</span><span><b>Storyboard</b><span class="muted tiny" id="vs-step-board">No shots yet</span></span></button>
+        <button class="vs-step" data-vstep="settings"><span class="vs-step-n">3</span><span><b>Model &amp; sound</b><span class="muted tiny" id="vs-step-settings">Pick a video model</span></span></button>
+        <button class="vs-step" data-vstep="render"><span class="vs-step-n">4</span><span><b>Render</b><span class="muted tiny" id="vs-step-render">Not rendered yet</span></span></button>
+      </nav>
+      <div class="vs">
+        <div class="vs-main">
+          <div class="card vs-sec" id="vs-sec-story">
+            <div class="vs-sec-head"><span class="vs-step-n">1</span><h2 class="m0">Story</h2><span class="muted small">Where your video starts</span></div>
+            <div class="seg vs-src" role="tablist">
+              <button class="active" data-vsrc="idea">💡 Idea / prompt</button>
+              <button data-vsrc="script">📝 Script</button>
+              <button data-vsrc="manga">📚 Manga / PDF</button>
+              <button data-vsrc="photos">🖼 Pictures / gallery</button>
+              <button data-vsrc="import">📋 Import storyboard</button>
+            </div>
+            <div class="vsrc hidden" id="vsrc-import">
+              <p class="muted small">Already have a script with a storyboard? Import it and every shot is filled in: what to show, the narration, the characters' lines, sound effects and how long each shot lasts. Use the template so the app reads it exactly; plain scripts work too (the AI then makes the storyboard).</p>
+              <div class="row wrap">
+                <button class="btn primary" id="vs-import-board">📂 Import script / storyboard…</button>
+                <button class="btn" id="vs-tpl-txt" title="A text template you can fill in with Notepad or Word">⬇ Template (.txt)</button>
+                <button class="btn" id="vs-tpl-csv" title="A spreadsheet template: one row per shot (opens in Excel or Google Sheets)">⬇ Template (.csv for Excel)</button>
+              </div>
+              <p class="muted tiny" id="vs-import-note">Reads .txt, .md, .csv, .json, .docx and .pdf files.</p>
+            </div>
+            <div class="vsrc" id="vsrc-idea">
+              <textarea id="vs-idea" rows="3" placeholder="e.g. A lonely robot discovers a garden on Mars and learns to grow flowers"></textarea>
+            </div>
+            <div class="vsrc hidden" id="vsrc-script">
+              <textarea id="vs-script" rows="7" placeholder="Paste a script or story. The AI turns it into shots: what to show, the narration, and how long."></textarea>
+            </div>
+            <div class="vsrc hidden" id="vsrc-manga">
+              <p class="muted small">Open a manga or comic as a PDF. In story mode every panel becomes a shot: the speech bubbles are read and spoken by the characters, fights get action and sound effects.</p>
+              <button class="btn" id="vs-pdf">📂 Open manga / comic PDF…</button>
+            </div>
+            <div class="vsrc hidden" id="vsrc-photos">
+              <p class="muted small">Choose the pictures of your story in order (manga pages, comic panels, drawings or photos; sorted by file name). Each picture or panel becomes a shot.</p>
+              <button class="btn" id="vs-photos">📂 Choose pictures…</button>
+            </div>
+            <div class="vs-story-opts hidden" id="vs-story-opts">
+              <label class="check"><input type="checkbox" id="vs-story-on" checked> <span><b>Animate as a story</b>: read the speech bubbles, give every character a voice, add sound effects and action</span></label>
+              <div class="row wrap">
+                <label class="check"><input type="checkbox" id="vs-split" checked> Cut pages into panels</label>
+                <label class="check"><input type="checkbox" id="vs-narrate" checked> Add a narrator</label>
+                <label class="inline small">Reading order <select id="vs-rtl"><option value="rtl">Right to left (manga)</option><option value="ltr">Left to right (comics)</option></select></label>
+              </div>
+            </div>
+            <div class="vs-types">
+              <span class="small"><b>Video type</b></span>
+              <div class="chip-row" id="vs-types" role="radiogroup" aria-label="Video type">
+                <button class="chip-btn on" data-vtype="auto" title="The AI picks the look from your idea or script">✨ Auto</button>
+                <button class="chip-btn" data-vtype="realistic">🎥 Realistic video</button>
+                <button class="chip-btn" data-vtype="anim3d">🧸 3D animation</button>
+                <button class="chip-btn" data-vtype="anim2d">✏️ 2D animation</button>
+                <button class="chip-btn" data-vtype="motion">🔷 Motion graphics</button>
+              </div>
+              <span class="muted tiny" id="vs-type-note">Auto picks the look from your idea or script.</span>
+            </div>
+            <div class="form-grid">
+              <label>Extra style (optional)<input id="vs-style" placeholder="e.g. warm sunset colours, watercolor, neon city at night"></label>
+              <label>Length<select id="vs-length">
+                <option value="3">Short clip (3 shots)</option>
+                <option value="6" selected>About 30 seconds</option>
+                <option value="12">About 1 minute</option>
+                <option value="24">About 2 minutes</option>
+                <option value="60">About 5 minutes</option>
+                <option value="120">About 10 minutes</option>
+              </select></label>
+            </div>
+            <div class="row"><span class="muted small" id="vs-src-note"></span><span class="grow"></span><button class="btn primary" id="vs-board">🎬 Make storyboard</button></div>
+          </div>
+
+          <div class="card vs-sec" id="vs-sec-board">
+            <div class="vs-sec-head"><span class="vs-step-n">2</span><h2 class="m0">Storyboard</h2><span class="muted small grow" id="vs-total"></span><button class="btn ghost small" id="vs-add">＋ Shot</button></div>
+            <div id="vs-shots" class="vs-shots"><p class="muted small">Make a storyboard above, or add shots by hand.</p></div>
+          </div>
+
+          <div class="card vs-result hidden" id="vs-result"></div>
+        </div>
+
+        <aside class="vs-side" id="vs-sec-settings">
+          <div class="seg vs-tabs" role="tablist" aria-label="Video settings">
+            <button class="active" role="tab" data-vtab="model">🎞 Model</button>
+            <button role="tab" data-vtab="sound">🔊 Sound</button>
+            <button role="tab" data-vtab="gpus">🖥 GPUs <span class="vs-tab-badge" id="vs-gpu-badge"></span></button>
+          </div>
+
+          <div class="card vtab" id="vtab-model">
+            <div class="vs-model-filter seg small-seg" role="radiogroup" aria-label="Show models">
+              <button class="active" data-vmf="all">All</button>
+              <button data-vmf="free">Free GPUs</button>
+              <button data-vmf="big">Big GPUs</button>
+              <button data-vmf="audio">With sound</button>
+            </div>
+            <div id="vs-model-cards" class="vs-model-cards" role="radiogroup" aria-label="Video model"></div>
+            <select id="vs-model" class="hidden" aria-hidden="true" tabindex="-1"></select>
+            <p class="muted tiny" id="vs-model-note"></p>
+            <h3 class="vs-sub">Picture</h3>
+            <div class="form-grid two">
+              <label>Shape<select id="vs-aspect"><option value="16:9">16:9 landscape</option><option value="9:16">9:16 vertical</option><option value="1:1">1:1 square</option></select></label>
+              <label>Quality<select id="vs-steps"><option value="">Model default</option><option value="0.6">Faster (fewer steps)</option><option value="1.4">Better (more steps)</option></select></label>
+              <label>Detail<select id="vs-detail"><option value="">Standard</option><option value="hd">HD (sharper, 2–3× slower)</option></select></label>
+              <label>Output size<select id="vs-output"><option value="720">720p</option><option value="1080">1080p Full HD</option><option value="1440">1440p 2K</option></select></label>
+            </div>
+            <p class="muted tiny" id="vs-detail-note"></p>
+            <label class="check"><input type="checkbox" id="vs-enhance" checked> Detailed prompts for realism <span class="muted tiny">(the chat model rewrites each shot into a long, concrete description before rendering)</span></label>
+            <p class="vs-realism hidden" id="vs-realism-note"></p>
+            <label class="vs-label" id="vs-neg-box">Avoid<input id="vs-neg" placeholder="e.g. text, watermark, blur"></label>
+          </div>
+
+          <div class="card vtab hidden" id="vtab-sound">
+            <div class="vs-model-sound hidden" id="vs-model-sound-box">
+              <h3 class="vs-sub">🔊 Model's own sound</h3>
+              <p class="muted tiny">This model makes the sound of each shot itself (ambience, effects, voices). It is kept in the video and turned down under narration and dialogue. Sound effects you add to a shot are also described to the model.</p>
+              <label class="inline small">Volume <input type="range" id="vs-model-vol" min="0" max="100" value="100"></label>
+            </div>
+            <h3 class="vs-sub">🗣 Voice-over</h3>
+            <label class="check"><input type="checkbox" id="vs-voice-on" checked> Read the narration aloud</label>
+            <div class="row"><select id="vs-voice" class="grow"></select><button class="btn small" id="vs-voice-test" title="Listen">▶</button></div>
+            <label class="inline small">Speed <input type="range" id="vs-rate" min="-4" max="4" value="0"></label>
+            <div class="vs-cast hidden" id="vs-cast-box">
+              <div class="small"><b>Character voices</b> <span class="muted tiny">each character speaks with their own voice</span></div>
+              <div id="vs-cast"></div>
+            </div>
+            <h3 class="vs-sub">💥 Effects &amp; subtitles</h3>
+            <label class="check"><input type="checkbox" id="vs-sfx-on" checked> Sound effects (punches, swords, explosions, wind…)</label>
+            <label class="check"><input type="checkbox" id="vs-subs" checked> Burn in subtitles</label>
+            <h3 class="vs-sub">🎵 Music</h3>
+            <div class="row"><button class="btn small" id="vs-music">Background music…</button><span class="muted tiny" id="vs-music-name">none</span></div>
+            <label class="inline small">Music volume <input type="range" id="vs-music-vol" min="0" max="60" value="15"></label>
+          </div>
+
+          <div class="card vtab hidden" id="vtab-gpus">
+            <div class="row between"><h3 class="m0">Render farm</h3><button class="btn ghost small" id="vs-farm-refresh" title="Refresh">↻</button></div>
+            <p class="muted tiny">Each shot renders on the next free GPU, so more accounts finish sooner. Workers keep the model loaded between shots and stop after 30 idle minutes.</p>
+            <p class="muted tiny vs-farm-warn hidden" id="vs-farm-warn"></p>
+            <div id="vs-accounts" class="vs-accounts"></div>
+            <label class="inline small">Kaggle sessions per account <select id="vs-ksessions"><option value="1">1</option><option value="2">2 (uses both Kaggle GPU slots)</option></select></label>
+            <div class="row"><button class="btn small" id="vs-prepare">⚡ Prepare engines</button><button class="btn ghost small" id="vs-stop">Stop workers</button></div>
+            <div id="vs-workers" class="vs-workers"></div>
+          </div>
+
+          <div class="card vs-dock" id="vs-sec-render">
+            <div class="vs-summary" id="vs-summary"></div>
+            <button class="btn primary lg wide" id="vs-render">🎥 Render video</button>
+            <p class="muted small vs-status hidden" id="vs-status"><span class="spinner sm"></span><span id="vs-status-text"></span></p>
+          </div>
+        </aside>
+
+        <aside class="vs-chatpanel" id="vs-chatpanel" aria-label="Video chats">
+          <div class="vs-cp-head">
+            <h2 class="m0">💬 Chats</h2>
+            <span class="grow"></span>
+            <button class="icon-btn" id="vs-chat-close" title="Hide the chats" aria-label="Hide the chats">✕</button>
+          </div>
+          <details class="vs-cp-all" id="vs-cp-all">
+            <summary><b>All projects</b> <span class="muted tiny" id="vs-cp-all-sub"></span></summary>
+            <input id="vs-cp-search" class="vs-cp-search" type="search" placeholder="Search prompts in all projects">
+            <div class="vs-cp-list" id="vs-cp-list"></div>
+          </details>
+          <div class="vs-cp-current">
+            <div class="vs-cp-title"><b id="vs-cp-name">This project</b><span class="muted tiny" id="vs-cp-sub"></span></div>
+            <div class="vs-chat-log" id="vs-chat-log"></div>
+            <div class="vs-chat-ask">
+              <textarea id="vs-chat-text" rows="3" placeholder="Continue the chat: “make shot 2 a close-up at night”, “add a sword fight after shot 3”, “make it 1 minute longer”, or “render it”"></textarea>
+              <button class="btn primary" id="vs-chat-send">Send</button>
+            </div>
+            <p class="muted tiny m0">Every prompt is saved with the project. Pick a project above to read its chat and continue it; ↺ goes back to any step.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- WRITING & RESEARCH -->
+    <section class="page" id="page-writing">
+      <header class="page-head row between"><div><h1>Writing &amp; research</h1><p>Check work for plagiarism, write school and university projects with real references, and build professional presentations.</p></div><button class="btn ghost small tl-btn" data-tl="writing" title="Your steps in this tool: continue an old session or rewind to any step">🕘 Timeline</button></header>
+      <div class="seg wr-tabs" role="tablist">
+        <button class="active" data-wtab="plag">🔎 Plagiarism check</button>
+        <button data-wtab="project">🎓 School &amp; university project</button>
+        <button data-wtab="deck">📊 Presentation</button>
+      </div>
+      <p class="muted small wr-status hidden" id="wr-status"><span class="spinner sm"></span><span id="wr-status-text"></span></p>
+
+      <div class="wtab" id="wtab-plag">
+        <div class="card">
+          <div class="row between"><h2 class="m0">Text to check</h2><span class="muted small" id="pl-count">0 words</span></div>
+          <textarea id="pl-text" rows="12" placeholder="Paste an essay, assignment or project chapter here, or open a Word / PDF document."></textarea>
+          <div class="row">
+            <button class="btn" id="pl-open">📂 Open document…</button>
+            <span class="grow"></span>
+            <button class="btn primary" id="pl-go">Check for plagiarism</button>
+          </div>
+          <p class="muted tiny">Searches the web for your most distinctive sentences as exact phrases, reads the pages that match and compares them word by word. It finds text that is publicly online; it cannot see private databases (for example other students' submissions or paywalled journals).</p>
+        </div>
+        <div class="card hidden" id="pl-result"></div>
+      </div>
+
+      <div class="wtab hidden" id="wtab-project">
+        <div class="card">
+          <label>Project topic<input id="ap-topic" placeholder="e.g. The impact of mobile banking on small businesses in Lagos State"></label>
+          <div class="form-grid">
+            <label>Type<select id="ap-type"></select></label>
+            <label>Level<select id="ap-level"></select></label>
+            <label>Referencing style<select id="ap-style"></select></label>
+            <label>Length<select id="ap-length"><option value="short">Short (about 8 pages)</option><option value="standard" selected>Standard (about 15 pages)</option><option value="long">Long (about 25 pages)</option></select></label>
+          </div>
+          <label>Extra instructions <span class="muted">(optional: area of study, case study, research questions, your lecturer's guidelines…)</span><textarea id="ap-details" rows="3"></textarea></label>
+          <label class="check"><input type="checkbox" id="ap-research" checked> Find real sources on the web and cite them (recommended: no invented references)</label>
+          <details class="ap-title">
+            <summary>Title page details</summary>
+            <div class="form-grid">
+              <label>Student name<input id="ap-student"></label>
+              <label>Matric / student number<input id="ap-matric"></label>
+              <label>Department<input id="ap-department" placeholder="Department of Business Administration"></label>
+              <label>Faculty<input id="ap-faculty" placeholder="Faculty of Management Sciences"></label>
+              <label>Institution<input id="ap-institution" placeholder="University of Lagos"></label>
+              <label>Supervisor<input id="ap-supervisor"></label>
+              <label>Degree<input id="ap-degree" placeholder="Bachelor of Science (B.Sc.) in Business Administration"></label>
+              <label>Date<input id="ap-date" placeholder="November 2026"></label>
+            </div>
+          </details>
+          <div class="row">
+            <span class="muted small" id="ap-model"></span>
+            <span class="grow"></span>
+            <button class="btn primary lg" id="ap-go">✍️ Write the project</button>
+          </div>
+          <p class="muted tiny">Written chapter by chapter with your chat model and saved as a Word document in academic format (title page, abstract, table of contents, numbered chapters, references). Read and edit it before you submit: you are responsible for your work, and results chapters contain illustrative data until you add your own.</p>
+        </div>
+        <div class="card hidden" id="ap-result"></div>
+      </div>
+
+      <div class="wtab hidden" id="wtab-deck">
+        <div class="card">
+          <label>Presentation topic<input id="pd-topic" placeholder="e.g. Renewable energy opportunities in West Africa"></label>
+          <div class="form-grid">
+            <label>Audience<input id="pd-audience" placeholder="e.g. investors, final-year students, management"></label>
+            <label>Slides<select id="pd-slides"><option>6</option><option>8</option><option selected>10</option><option>12</option><option>15</option><option>20</option></select></label>
+            <label>Tone<select id="pd-tone"><option value="professional">Professional</option><option value="academic">Academic</option><option value="persuasive">Persuasive (pitch)</option><option value="friendly">Friendly</option><option value="bold">Bold</option></select></label>
+          </div>
+          <label>Key points or instructions <span class="muted">(optional)</span><textarea id="pd-details" rows="3"></textarea></label>
+          <label class="check"><input type="checkbox" id="pd-research" checked> Research the topic on the web (facts, figures and a Sources slide)</label>
+          <label class="check"><input type="checkbox" id="pd-images" checked> Add AI pictures (made on your GPU, slower)</label>
+          <div class="row"><span class="grow"></span><button class="btn primary lg" id="pd-go">📊 Build the presentation</button></div>
+          <p class="muted tiny">Designed slide layouts with charts, timelines, stats and pictures, saved as an editable PowerPoint file. Change colours or wording afterwards in the Design studio.</p>
+        </div>
+        <div class="card hidden" id="pd-result"></div>
+      </div>
+    </section>
+
+    <!-- DEV STUDIO -->
+    <section class="page page-wide" id="page-dev">
+      <div class="dev-empty" id="dv-empty">
+        <div class="stage-empty-ic">⌨</div>
+        <b>Open a project to start</b>
+        <span class="muted small">Create one, open a folder or clone from GitHub, on the left. Then say what to build: the AI writes the code, runs it and checks it in the browser.</span>
+      </div>
+      <div class="code-split hidden" id="dv-project">
+        <div class="code-talk" id="dtab-ai">
+          <div class="dev-head">
+            <div class="code-name"><h2 class="m0" id="dv-name"></h2><span class="muted" id="dv-kinds"></span></div>
+            <button class="icon-btn" id="cd-more" aria-label="More" title="More" aria-haspopup="menu"><svg viewBox="0 0 24 24" class="ico"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01"/></svg></button>
+            <span class="grow"></span>
+            <button class="icon-btn tl-btn" data-tl="dev" aria-label="Timeline" title="Timeline: every request in this project. Rewind the files to any of them."><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.8 1.8"/></svg></button>
+            <button class="icon-btn env-btn" aria-label="Environment and context" title="Environment and context"><svg viewBox="0 0 24 24" class="ico"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg></button>
+            <button class="icon-btn" id="code-side-btn" title="Browser, files and terminal" aria-label="Browser, files and terminal"><svg viewBox="0 0 24 24" class="ico"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/></svg></button>
+          </div>
+          <div class="code-scroll" id="cd-scroll" aria-live="polite">
+            <div class="cd-log" id="cd-log"></div>
+            <div class="dev-log hidden" id="dv-log"></div>
+          </div>
+          <div class="hidden" id="cd-setup"></div>
+          <div class="dev-ask">
+            <div class="composer" id="cd-composer">
+              <div class="composer-line">
+                <button class="icon-btn round" id="cd-attach" aria-label="Add files" title="Add files"><svg viewBox="0 0 24 24" class="ico"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
+                <textarea id="dv-goal" rows="1" placeholder="Describe what to build or change" aria-label="What to build or change"></textarea>
+                <span class="rec-indicator hidden" id="cd-rec" role="status"></span>
+                <button class="send-btn" id="dv-build" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" class="ico"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg></button>
+                <button class="send-btn stop hidden" id="dv-stop" aria-label="Stop" title="Stop"><i></i></button>
+                <button class="icon-btn round mic-btn" id="cd-mic" aria-label="Voice input: hold to talk" title="Hold to talk. Your words are transcribed on your GPU account and put in the message box."><svg viewBox="0 0 24 24" class="ico"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>
+              </div>
+            </div>
+            <div class="composer-bar">
+              <span class="grow"></span>
+              <select id="cd-engine" aria-label="Coding engine" title="Who does the work">
+                <option value="openhands">OpenHands</option>
+                <option value="build">Quick builder (writes all files at once)</option>
+                <option value="agent">Built-in agent</option>
+              </select>
+              <select id="cd-model" aria-label="Model" title="The model on your GPUs. Bigger models (14B and up) write much better code."></select>
+              <select id="cd-mode" aria-label="Permissions" title="Commands that can delete a lot, files outside the project and other websites always ask">
+                <option value="ask">Ask for every change</option>
+                <option value="edits">Edit files, ask for commands</option>
+                <option value="auto">Work without asking</option>
+              </select>
+              <button class="ctx-ring env-btn" id="cd-ring" aria-label="Context" title="Context"></button>
+            </div>
+          </div>
+        </div>
+        <div class="code-side">
+          <div class="code-side-head">
+            <div class="seg dev-tabs" role="tablist">
+              <button class="active" data-dtab="browser">Browser</button>
+              <button data-dtab="files">Files</button>
+              <button data-dtab="term">Terminal</button>
+              <button data-dtab="deploy">Deploy</button>
+              <button data-dtab="conn">Servers</button>
+              <button data-dtab="tools">Tools</button>
+            </div>
+            <span class="grow"></span>
+            <button class="btn small" id="dv-run-app">▶ Run</button>
+            <button class="btn ghost small" id="dv-vscode" title="Open the project in VS Code">VS Code</button>
+          </div>
+          <div class="code-tabs">
+            <div class="dtab" id="dtab-browser">
+              <form class="cb-bar" id="cb-form">
+                <button type="button" class="icon-btn" id="cb-back" aria-label="Back" title="Back">←</button>
+                <button type="button" class="icon-btn" id="cb-forward" aria-label="Forward" title="Forward">→</button>
+                <button type="button" class="icon-btn" id="cb-reload" aria-label="Reload" title="Reload">↻</button>
+                <input id="cb-url" class="grow" placeholder="localhost:3000 or a web address" aria-label="Web address" autocomplete="off" spellcheck="false">
+                <span class="pill warn hidden" id="cb-errors" title="Errors the page wrote to its console"></span>
+                <button type="button" class="icon-btn" id="cb-external" aria-label="Open in your normal browser" title="Open in your normal browser">↗</button>
+                <button type="button" class="icon-btn" id="cb-clear" aria-label="Clear this browser" title="Clear this browser (cookies and sign-ins)">🧹</button>
+              </form>
+              <div class="cb-view" id="cb-view"><p class="muted small" id="cb-note"></p></div>
+            </div>
+
+            <div class="dtab hidden" id="dtab-files">
+              <div class="dev-files">
+                <div class="dev-tree" id="dv-tree"></div>
+                <div class="dev-editor">
+                  <div class="row between"><span class="muted small" id="dv-file">Choose a file</span><div class="row"><button class="btn ghost small" id="dv-refresh">↻</button><button class="btn primary small" id="dv-save" disabled>Save</button></div></div>
+                  <textarea id="dv-editor" spellcheck="false" wrap="off" disabled></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="dtab hidden" id="dtab-term">
+              <pre class="log dev-term" id="dv-term">Commands run in the project folder (PowerShell).</pre>
+              <div class="row"><input id="dv-cmd" class="grow mono" placeholder="e.g. npm install, npm run build, python app.py"><button class="btn primary" id="dv-cmd-go">Run</button></div>
+              <h3>Running apps</h3>
+              <div id="dv-procs" class="dev-procs"><p class="muted small">Nothing running.</p></div>
+            </div>
+
+            <div class="dtab hidden" id="dtab-deploy">
+              <div class="form-grid">
+                <label>Deploy to<select id="dd-target"></select></label>
+                <label class="dd-server">Server connection<select id="dd-conn"></select></label>
+                <label class="dd-server">Remote folder<input id="dd-remote" placeholder="/var/www/html (or the connection's default)"></label>
+                <label class="dd-server">Then run on the server <span class="muted">(optional)</span><input id="dd-after" placeholder="e.g. npm ci && pm2 restart app"></label>
+              </div>
+              <label class="check"><input type="checkbox" id="dd-build" checked> Build the project first</label>
+              <p class="muted small" id="dd-help"></p>
+              <div class="row"><span class="grow"></span><button class="btn primary" id="dd-go">🚀 Deploy</button></div>
+              <pre class="log dev-term hidden" id="dd-log"></pre>
+              <h3>Cloud tokens</h3>
+              <p class="muted tiny">Stored encrypted on this PC and only given to the Vercel / Netlify tools.</p>
+              <div class="row"><input id="dt-vercel" type="password" class="grow" placeholder="Vercel token" autocomplete="off"><button class="btn small" id="dt-vercel-save">Save</button></div>
+              <div class="row"><input id="dt-netlify" type="password" class="grow" placeholder="Netlify personal access token" autocomplete="off"><button class="btn small" id="dt-netlify-save">Save</button></div>
+              <p class="muted tiny" id="dt-have"></p>
+            </div>
+
+            <div class="dtab hidden" id="dtab-conn">
+              <div id="dc-list" class="dev-conns"></div>
+              <details class="card inner" id="dc-form-box">
+                <summary><b>＋ Add or edit a connection</b></summary>
+                <input type="hidden" id="dc-id">
+                <div class="form-grid">
+                  <label>Name<input id="dc-name" placeholder="My VPS"></label>
+                  <label>Type<select id="dc-type"><option value="ssh">SSH / SFTP</option><option value="ftp">FTP / FTPS</option></select></label>
+                  <label>Host<input id="dc-host" placeholder="203.0.113.10 or example.com"></label>
+                  <label>Port<input id="dc-port" type="number" placeholder="22"></label>
+                  <label>User<input id="dc-user" placeholder="root"></label>
+                  <label class="dc-ssh">Sign in with<select id="dc-auth"><option value="password">Password</option><option value="key">Private key file</option></select></label>
+                  <label>Password <span class="muted" id="dc-secret-hint">(leave empty to keep the saved one)</span><input id="dc-secret" type="password" autocomplete="off"></label>
+                  <label class="dc-key">Private key<span class="row"><input id="dc-key" class="grow" placeholder="C:\Users\you\.ssh\id_ed25519"><button class="btn small" id="dc-key-pick">Browse</button></span></label>
+                  <label>Default remote folder<input id="dc-remote" placeholder="/var/www/html"></label>
+                  <label class="check dc-ftp"><input type="checkbox" id="dc-secure"> Use FTPS (encrypted)</label>
+                </div>
+                <div class="row"><span class="grow"></span><button class="btn primary" id="dc-save">Save connection</button></div>
+              </details>
+              <h3>Remote terminal (SSH)</h3>
+              <div class="row"><select id="dr-conn"></select><input id="dr-cmd" class="grow mono" placeholder="e.g. df -h, systemctl status nginx"><button class="btn primary" id="dr-go">Run</button></div>
+              <pre class="log dev-term" id="dr-out">Runs a command on the chosen server over SSH.</pre>
+            </div>
+
+            <div class="dtab hidden" id="dtab-tools">
+              <p class="muted small">Developer tools for building apps. Install installs them with winget (Windows' package manager) for your user; the AI builder can also install what a project needs.</p>
+              <div id="dt-list" class="dev-tools"><p class="muted small">Checking…</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RUN (Code) -->
+    <section class="page" id="page-run">
+      <header class="page-head row between">
+        <div><h1>Code</h1><p id="run-sub">Pick a starter, edit the code, and run it on your Colab runtime.</p></div>
+        <div class="run-target">
+          <label class="acct-pick">Run on<select class="acct-select" data-auto="1" aria-label="Run on account"></select></label>
+          <span class="pill" id="run-runtime-pill">Runtime offline</span>
+        </div>
+      </header>
+
+      <div class="run-layout">
+        <div class="card editor-card">
+          <div class="row">
+            <label class="grow">Starter
+              <select id="tpl"></select>
+            </label>
+            <label class="grow">Job name
+              <input id="job-title" placeholder="Untitled job" maxlength="200">
+            </label>
+          </div>
+          <p class="muted small" id="tpl-desc"></p>
+          <textarea id="code" spellcheck="false" wrap="off" aria-label="Python code"></textarea>
+          <div class="row">
+            <label class="grow">Extra pip packages <span class="muted">(space separated, optional)</span>
+              <input id="reqs" placeholder="e.g. bitsandbytes sentencepiece">
+            </label>
+          </div>
+          <div class="row wrap">
+            <button class="btn small" id="btn-add-inputs">Add input files…</button>
+            <div id="inputs" class="chips"></div>
+          </div>
+          <div class="row between">
+            <label class="check"><input type="checkbox" id="fresh"> Start a fresh Python process (unloads models)</label>
+            <div class="row">
+              <button class="btn danger hidden" id="btn-cancel-job">Stop</button>
+              <button class="btn primary lg" id="btn-run">▶ Run on Colab</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card output-card">
+          <div class="row between">
+            <div class="row"><h2 class="m0">Output</h2><span class="pill" id="job-pill">idle</span><span class="muted small" id="job-time"></span></div>
+            <button class="btn ghost small hidden" id="btn-open-outputs">Open output folder</button>
+          </div>
+          <div class="error-box hidden" id="job-error"></div>
+          <pre id="log" class="log">Run a job to see its output here.</pre>
+          <div id="previews" class="previews"></div>
+          <div id="outfiles" class="chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODELS (Hugging Face browser) -->
+    <section class="page" id="page-models">
+      <header class="page-head"><h1>Models</h1><p>Find AI models on Hugging Face. They're ranked by how well they run on your free GPUs: Colab T4 (15 GB) and Kaggle T4 ×2 (30 GB).</p></header>
+      <div class="card">
+        <div class="row">
+          <input id="hub-q" class="grow" placeholder="Search models, e.g. qwen3, llama 3.2, gemma 3, deepseek, coder…" aria-label="Search models">
+          <select id="hub-sort" aria-label="Sort">
+            <option value="compat">Best fit for my GPUs</option>
+            <option value="downloads">Most downloaded</option>
+            <option value="recent">Recently updated</option>
+          </select>
+          <button class="btn primary" id="hub-go">Search</button>
+        </div>
+        <label class="check"><input type="checkbox" id="hub-compat" checked> Only show models that run on my GPUs</label>
+        <p class="muted small">Badges: <span class="pill ok">Colab</span> fits a Colab T4 (fast) · <span class="pill warn">Kaggle</span> only fits Kaggle's two T4s · <span class="pill run">Tested</span> confirmed working on Colab/Kaggle · <span class="pill">Supported</span> a model type llama.cpp handles.</p>
+      </div>
+      <div id="hub-results" class="hub-results"><p class="muted">Search for a model, or press Search to see the best matches.</p></div>
+    </section>
+
+    <!-- AGENT & TASKS -->
+    <section class="page" id="page-agent">
+      <header class="page-head"><h1>Agent &amp; tasks</h1><p>Let the AI do tasks on this PC, like finding and organizing files, running commands, or researching websites. You decide what it may do.</p></header>
+      <div class="card">
+        <h2>Run a task in the background</h2>
+        <div class="row">
+          <input id="task-goal" class="grow" placeholder="e.g. Make a list of all PDFs in my Documents folder and save it as pdfs.txt on the Desktop">
+          <button class="btn primary" id="task-run">Run</button>
+        </div>
+        <p class="muted small">Uses the model selected in Chat (<span id="task-model"></span>). You can keep using the app while it works; if it needs permission, this window asks you. What it may do is set in <button class="link" data-goto="permissions">Settings → Agent permissions</button>.</p>
+        <div id="task-list" class="task-list"></div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="page" id="page-history">
+      <header class="page-head"><h1>History</h1><p>Jobs you ran and the files they produced (saved on this PC).</p></header>
+      <div class="card">
+        <table class="table">
+          <thead><tr><th>Job</th><th>Account</th><th>Status</th><th>Started</th><th>Duration</th><th>Outputs</th><th></th></tr></thead>
+          <tbody id="history-body"></tbody>
+        </table>
+        <p class="muted" id="history-empty">No jobs yet.</p>
+      </div>
+    </section>
+  </main>
+  <aside class="env-panel hidden" id="env-panel" aria-label="Environment and context"></aside>
+
+  <!-- ===================== SETTINGS (setup & configuration) ===================== -->
+  <div class="settings-backdrop hidden" id="settings" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="settings-box">
+      <nav class="settings-nav">
+        <div class="snav-h">Setup</div>
+        <button class="nav snav" data-page="start"><svg viewBox="0 0 24 24" class="ico"><path d="M12 3.5v8"/><path d="M7.2 6.6a7 7 0 1 0 9.6 0"/></svg>Setup &amp; engines<span class="dot" id="nav-start-dot"></span></button>
+        <button class="nav snav" data-page="account"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="9" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></svg>Accounts<span class="dot" id="nav-account-dot"></span></button>
+        <button class="nav snav" data-page="runtime"><svg viewBox="0 0 24 24" class="ico"><path d="M7 18.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1.3A3.4 3.4 0 0 0 7 18.5z"/></svg>Colab runtime<span class="dot" id="nav-runtime-dot"></span></button>
+        <button class="nav snav" data-page="switching"><svg viewBox="0 0 24 24" class="ico"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Automatic switching</button>
+        <div class="snav-h">Configuration</div>
+        <button class="nav snav" data-page="apps"><svg viewBox="0 0 24 24" class="ico"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>Windows apps &amp; API<span class="dot" id="nav-apps-dot"></span></button>
+        <button class="nav snav" data-page="permissions"><svg viewBox="0 0 24 24" class="ico"><path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6.3z"/></svg>Agent permissions</button>
+        <button class="nav snav" data-page="settings"><svg viewBox="0 0 24 24" class="ico"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>General</button>
+      </nav>
+      <div class="settings-content" id="settings-content">
+        <button class="icon-btn settings-close" id="settings-close" aria-label="Close settings" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+
+        <!-- START / SETUP -->
+        <section class="page" id="page-start">
+          <header class="row between"><div><h1>Setup &amp; engines</h1><p>Get your GPU engines running with one click.</p></div><button class="btn" data-wizard>Setup wizard</button></header>
+          <div class="card setup-cta calibrate hidden" id="start-calibrate">
+            <div>
+              <h2 id="start-cal-title">Calibrate for fast, error-free chat</h2>
+              <p class="muted small m0" id="start-cal-sub">Your accounts are connected. Quick setup installs the AI libraries and your model on each GPU, runs a test chat, and fixes any problem it finds.</p>
+            </div>
+            <div class="row">
+              <button class="btn primary" id="btn-calibrate">⚡ Run quick setup</button>
+              <button class="btn ghost small" id="btn-calibrate-later">Later</button>
+            </div>
+          </div>
+          <div class="card start-card">
+            <div class="start-hero">
+              <div>
+                <h2 id="start-title">Start your AI engines</h2>
+                <p class="muted" id="start-sub">Starts every connected Kaggle and Colab account so your models can run.</p>
+              </div>
+              <button class="btn primary lg" id="btn-start-engines">▶ Start engines</button>
+            </div>
+            <ol class="start-steps" id="start-checklist"></ol>
+            <div id="start-results" class="start-results"></div>
+            <p class="muted small">Kaggle sessions start by themselves when a job needs them. For Colab, Google only allows a person to start a runtime, so this opens each Colab notebook and you click <b>Runtime → Run all</b> once per account. Statuses update every 10 seconds.</p>
+          </div>
+          <div class="card" id="live-card">
+            <h2>Instant replies on Kaggle (live engine)</h2>
+            <label class="check"><input type="checkbox" id="live-enabled"> <span><b>Keep my chat model loaded on a Kaggle GPU</b><span class="desc">Instead of starting a new Kaggle machine and loading the model for every message (minutes), one Kaggle GPU session keeps the model loaded and streams replies straight to the app. Only the first message waits; the next ones start in about a second. Used when no Colab runtime is on (Colab already keeps the model loaded).</span></span></label>
+            <label class="check"><input type="checkbox" id="live-warm"> <span><b>Warm it up while I type</b><span class="desc">Starts the chat's model on the GPU as soon as you click in the message box, so even the first reply doesn't wait for a GPU to start. Stuck GPUs (no progress while starting, or no words for 5 minutes while replying) are stopped and another one takes over.</span></span></label>
+            <label class="check"><input type="checkbox" id="live-p100"> <span><b>Use a P100 GPU when T4s are busy</b><span class="desc">If Kaggle keeps the T4 session waiting in its queue for 5 minutes, the model starts on a P100 (16 GB) instead. The waiting T4 session is ended as soon as it starts.</span></span></label>
+            <label class="inline">Stop it after <span class="grow"></span><span><input type="number" id="live-idle" class="num" min="5" max="240" step="5"> minutes without messages (saves Kaggle GPU hours)</span></label>
+            <div id="live-list" class="live-list"></div>
+            <p class="muted small">It uses your weekly Kaggle GPU quota while it runs, even when idle. It stops by itself after the idle time above, also if you close the app; opening the app again reconnects to it while it runs. Kaggle allows two GPU sessions per account at a time. The connection goes through a temporary Cloudflare address protected by a random key.</p>
+          </div>
+          <div class="card" id="pool-card">
+            <h2>Combine GPUs for big models (GPU pool)</h2>
+            <p class="muted small m0">Runs ONE chat model on the GPUs of several accounts at once, so models too big for one Kaggle session (29 GB) or one Colab GPU can run. One account runs the model; the others lend their GPU memory over secure, key-protected connections.</p>
+            <div class="form-grid two">
+              <label>Model<select id="pool-model"></select></label>
+              <label>Stop after<span class="row"><input type="number" id="pool-idle" class="num" min="10" max="240" step="5"> minutes without messages</span></label>
+            </div>
+            <div class="pool-accts" id="pool-accts"></div>
+            <p class="pool-plan" id="pool-plan"></p>
+            <div class="row">
+              <button class="btn primary" id="pool-start">⚡ Combine and load</button>
+              <button class="btn ghost" id="pool-stop">Stop pool</button>
+            </div>
+            <div id="pool-status" class="live-list"></div>
+            <p class="muted small">Good to know: the machines talk over the internet, so replies are slower than on one machine (often 2–6 words per second), and the first start takes 20–60 minutes (llama.cpp is compiled on each machine and the model is loaded onto all of them). While the pool runs, chat with that model goes to the pool. Each account uses its GPU quota while the pool runs. Video models can't be pooled this way: they would need to send hundreds of MB between machines at every step.</p>
+          </div>
+          <div class="card">
+            <h2>Then</h2>
+            <div class="row wrap">
+              <button class="btn" data-goto="models">Find a model</button>
+              <button class="btn" data-goto="chat">Open Chat</button>
+              <button class="btn" data-goto="apps">Connect Bionic / apps</button>
+              <button class="btn" data-goto="account">Add accounts</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ACCOUNTS -->
+        <section class="page" id="page-account">
+          <header><h1>Accounts</h1><p>Connect Google (Colab) and Kaggle accounts. Each one is a separate GPU runtime; jobs switch to the next one automatically when one runs out.</p></header>
+
+          <div class="card warn hidden" id="no-client">
+            <h2>Use your own Google key</h2>
+            <p>Google Colab needs a Google key of your own. You set it up once. Kaggle works without it: just add your Kaggle key below.</p>
+            <div id="google-key-steps"></div>
+            <div class="row"><button class="btn primary" id="btn-import-client-2">Import Google key…</button></div>
+          </div>
+
+          <div class="card hidden" id="acct-list-card">
+            <div class="row between">
+              <div><h2>Account dashboards</h2><p class="muted small m0">Cards are in priority order for automatic switching (▲▼ to change). Live resources refresh every 10 s; Kaggle quota every 5 min.</p></div>
+              <div class="row">
+                <button class="btn ghost small" id="btn-dash-refresh">Refresh</button>
+                <button class="btn" id="btn-add-kaggle">+ Add Kaggle account</button>
+                <button class="btn primary" id="btn-add-account">+ Add Google account</button>
+              </div>
+            </div>
+            <div id="dash-summary" class="dash-summary"></div>
+            <div id="gpu-guard" class="gpu-guard"></div>
+            <div id="acct-list" class="dash-grid"></div>
+            <p class="muted small">The <b>active</b> Google account is used on the Colab runtime page. Remove Google access anytime here or at myaccount.google.com → Security → Third-party connections; Kaggle tokens can be revoked at kaggle.com → Settings → API.</p>
+          </div>
+
+          <div class="card hidden" id="kaggle-form">
+            <div class="row between"><h2>Add a Kaggle account</h2><button class="btn ghost small" id="kg-close">Close</button></div>
+            <ol class="steps small-steps">
+              <li>On <b>kaggle.com</b>, sign in, then open <b>Settings → API</b> and click <b>Create New Token</b> (or <i>Create Legacy API Key</i>, which downloads <code>kaggle.json</code>).</li>
+              <li>Make sure the account is <b>phone-verified</b> (Settings → Phone verification). Kaggle only gives GPU and internet to verified accounts.</li>
+              <li>Import the file (several files at once adds several accounts), or paste the token with your username below.</li>
+            </ol>
+            <div class="row">
+              <button class="btn primary" id="kg-import">Import kaggle.json files…</button>
+              <span class="muted small">pick one or several at once (Ctrl+A, or Ctrl/Shift+click), or</span>
+            </div>
+            <div class="row">
+              <label class="grow">Kaggle username<input id="kg-user" autocomplete="off" spellcheck="false" placeholder="your-username"></label>
+              <label class="grow">API token<input id="kg-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the token"></label>
+              <button class="btn self-end" id="kg-add">Add</button>
+            </div>
+            <div class="note warn-note">Kaggle’s rules allow <b>one Kaggle account per person</b>. Add more than one only for accounts of <b>different people</b> who agreed to share their GPU time (for example a team), never extra accounts of your own; Kaggle can ban accounts for that. Tokens are encrypted on this PC and only sent to Kaggle.</div>
+          </div>
+
+          <div class="waiting hidden" id="acct-waiting">
+            <div class="spinner"></div>
+            <div><b>Waiting for you in the browser…</b><br><span class="muted">Pick or sign in to an account on the Google page that just opened, then come back here.</span></div>
+            <button class="btn ghost" id="btn-cancel-connect">Cancel</button>
+          </div>
+
+          <div class="card setup-cta" id="acct-wizard-cta">
+            <div><h2>New here? Use the setup wizard</h2><p class="muted small m0">Adds your Google Colab and/or Kaggle accounts, picks a model that fits your GPUs, then installs, tests and fixes everything for fast chat.</p></div>
+            <button class="btn primary" data-wizard>Open setup wizard</button>
+          </div>
+
+          <div class="card" id="acct-kaggle-only">
+            <h2>Use Kaggle (no Google account needed)</h2>
+            <p>Kaggle gives every phone-verified account about 30 hours of free GPU time (2 × T4) per week. Just import your <code>kaggle.json</code> API token.</p>
+            <div class="row">
+              <button class="btn primary" id="btn-kaggle-only">Import kaggle.json files…</button>
+              <button class="btn ghost" id="btn-kaggle-paste">Paste token instead</button>
+            </div>
+            <p class="muted small">Get it on kaggle.com → Settings → API → <b>Create New Token</b>. To add several accounts at once, select all their kaggle.json files in the window that opens (Ctrl+A, or Ctrl/Shift+click), or drag them all onto this window.</p>
+          </div>
+
+          <div class="card" id="acct-disconnected">
+            <h2>Connect your Google account (Colab)</h2>
+            <p>Clicking the button opens Google’s own sign-in page in your web browser. Sign in there and allow access.
+              Cloud AI Studio never sees your password.</p>
+            <ul class="perm">
+              <li><b>Only files this app creates in your Google Drive</b> — the Colab bridge notebook and its job files. Nothing else in your Drive is visible to the app.</li>
+              <li><b>Your name and email</b> — to show which account is connected.</li>
+            </ul>
+            <div class="row">
+              <button class="btn" id="btn-connect">
+                <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+                Continue with Google
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLAB RUNTIME -->
+        <section class="page" id="page-runtime">
+          <header class="row between">
+            <div><h1>Colab runtime</h1><p>Your models run on a Google Colab runtime (free T4 GPU or your paid Colab plan).</p></div>
+            <label class="acct-pick">Account<select class="acct-select" aria-label="Account"></select></label>
+          </header>
+
+          <div class="card">
+            <div class="row between"><h2>Status</h2><button class="btn ghost small" id="btn-refresh-hb">Refresh</button></div>
+            <div class="status-big" id="hb-state"><span class="led"></span><span id="hb-label">Not set up</span></div>
+            <dl class="kv" id="hb-details"></dl>
+            <p class="muted small" id="hb-hint"></p>
+          </div>
+
+          <div class="card">
+            <h2>Connect a runtime</h2>
+            <ol class="steps">
+              <li><div><b>Create the bridge notebook</b> in your Google Drive (folder “Colab Connect”).</div>
+                <button class="btn primary" id="btn-setup">Create bridge notebook</button></li>
+              <li><div><b>Open it in Colab.</b> A GPU runtime is preselected.</div>
+                <button class="btn" id="btn-open-colab" disabled>Open in Google Colab</button></li>
+              <li><div><b>Click Runtime → Run all</b> (Ctrl+F9) and approve Colab’s Google Drive pop-up.</div></li>
+              <li><div><b>Leave the tab open.</b> The status above turns green.</div></li>
+            </ol>
+            <div class="row">
+              <button class="btn ghost small" id="btn-open-folder" disabled>Show folder in Drive</button>
+              <button class="btn ghost small" id="btn-recreate" disabled>Re-create notebook</button>
+            </div>
+            <p class="muted small" id="bridge-outdated"></p>
+            <details class="explain" id="nb-help">
+              <summary>Colab says “Notebook loading error” / “invalid authentication credentials”?</summary>
+              <ol class="small-steps">
+                <li><b>Sign in to the right account.</b> “Open in Google Colab” first shows Google’s account page for <b id="nb-help-email">this account</b>. Sign in there (or pick it), and Colab opens next. In Chrome, check the avatar at the top right of the Colab page shows the same account.</li>
+                <li><b>Allow Google’s cookies.</b> Cookie or privacy extensions and “Block third-party cookies” break Colab sign-in. Allow cookies for <code>colab.research.google.com</code>, <code>accounts.google.com</code> and <code>[*.]googleusercontent.com</code>, or pause those extensions on Colab.</li>
+                <li><b>Open it from Google Drive instead:</b> <button class="link" id="btn-open-via-drive">open the notebook in Drive</button>, then choose <i>Open with → Google Colaboratory</i>.</li>
+                <li>Still failing? Open the notebook in a private/incognito window, sign in to only this account, and try again.</li>
+              </ol>
+            </details>
+          </div>
+        </section>
+
+        <!-- AUTOMATIC SWITCHING -->
+        <section class="page" id="page-switching">
+          <header><h1>Automatic switching</h1><p>Move jobs to the next GPU account when one runs out.</p></header>
+          <div class="card hidden" id="auto-card">
+            <label class="check switch-row"><input type="checkbox" id="as-enabled"> <span><b>Switch accounts automatically</b><span class="desc">When the GPU of one account is used up, its job is re-sent to the next account in the priority order on the Accounts page.</span></span></label>
+            <p class="muted small">This happens when Colab gives a runtime without a GPU, the runtime disconnects during a job, the GPU runs out of memory, or a Kaggle account’s weekly GPU quota runs out. Google and Kaggle accounts switch into each other. Kaggle sessions start by themselves, so a Kaggle account can always take over. An exhausted account is skipped until its cooldown ends or its runtime comes back with a GPU.</p>
+            <p class="muted small hidden" id="as-single">Add a second Google account to use automatic switching.</p>
+            <div class="grid-opts">
+              <label class="check"><input type="checkbox" id="as-gpu"> Treat a runtime without GPU as exhausted</label>
+              <label class="check"><input type="checkbox" id="as-open"> Open the next account’s Colab notebook if its runtime is offline</label>
+              <label class="check"><input type="checkbox" id="as-warm"> Load my chat model automatically as soon as a runtime starts (first message is fast, no clicks)</label>
+              <label class="inline">Cooldown for an exhausted account <span class="grow"></span><span><input type="number" id="as-cooldown" min="0" max="72" step="1" class="num"> hours</span></label>
+              <label class="inline">Move a waiting job after <span class="grow"></span><span><input type="number" id="as-queue" min="5" max="3600" step="5" class="num"> seconds if its runtime is offline</span></label>
+              <label class="inline">Get the next account ready at <span class="grow"></span><span><input type="number" id="as-prepare" min="50" max="99" step="1" class="num"> % used</span></label>
+              <label class="inline">Estimated Colab GPU time per session <span class="grow"></span><span><input type="number" id="as-colab-hours" min="0.5" max="24" step="0.5" class="num"> hours</span></label>
+            </div>
+            <p class="muted small">Kaggle reports its real weekly quota, so its 90% is exact. Colab publishes no quota, so Cloud AI Studio counts session time against your estimate (free accounts often get a few hours a day). When the next account is a Colab account that is off, its notebook opens so you can click <b>Run all</b> once (Google requires it); the model is then loaded there automatically. A standby Colab runtime uses its own GPU time while it waits, so it's started only near the end.</p>
+            <div class="note warn-note">
+              <b>Keep each runtime running.</b> Google doesn’t allow apps to start Colab by themselves, so a standby account only takes over if its bridge notebook is running (or you click <i>Run all</i> when the app opens it for you).
+              Colab’s rules forbid using several <b>free</b> accounts to get around usage limits, and Google can restrict accounts that do.
+              Use automatic switching with accounts you are entitled to use this way, such as Colab Pro or Pay As You Go accounts, or a team’s own accounts.
+              <button class="link" id="as-terms">Read Colab’s FAQ</button>
+            </div>
+            <div class="row between"><h3>Activity</h3><button class="btn ghost small" id="as-log-clear">Clear</button></div>
+            <ul class="activity log-list" id="as-log"></ul>
+            <p class="muted small" id="as-log-empty">No switches yet.</p>
+          </div>
+          <p class="muted empty-note">Add a Google or Kaggle account first (<button class="link" data-goto="account">Accounts</button>).</p>
+        </section>
+
+        <!-- WINDOWS APPS -->
+        <section class="page" id="page-apps">
+          <header><h1>Windows apps &amp; API</h1><p>Let programs on this PC use your Colab GPU for AI through a local, OpenAI-compatible API.</p></header>
+
+          <div class="card" id="craft-card">
+            <div class="row between"><h2 class="m0">Craft Anything</h2><span class="pill" id="craft-pill">Checking…</span></div>
+            <p class="muted small">Adds “Colab Connect” to Craft Anything’s AI list (next to Claude Code and Codex), so Craft Anything can plan, build and fix applications with your models on your GPU accounts or this PC.</p>
+            <div class="row wrap" id="craft-controls">
+              <label class="inline small">Model <select id="craft-model"></select></label>
+              <label class="check small"><input type="checkbox" id="craft-builder"> Use it to build apps (Craft Anything’s builder)</label>
+              <span class="grow"></span>
+              <button class="btn ghost" id="craft-disconnect">Remove</button>
+              <button class="btn primary" id="craft-connect">Connect</button>
+            </div>
+            <p class="muted tiny" id="craft-note"></p>
+          </div>
+
+          <div class="card" id="lm-card">
+            <div class="row between">
+              <div class="row"><img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%234f46e5'/%3E%3Cpath d='M7 7h2v8h5v2H7z' fill='white'/%3E%3C/svg%3E" alt="" class="app-icon"><h2 id="lm-title" class="m0">Bionic / LM Studio</h2><span class="pill" id="lm-pill">Checking…</span></div>
+              <div class="row">
+                <button class="btn ghost small" id="lm-refresh">Refresh</button>
+                <button class="btn ghost small" id="lm-locate">Locate app…</button>
+              </div>
+            </div>
+            <div class="lm-hw hidden" id="lm-hw"></div>
+            <dl class="kv lm-kv" id="lm-details"></dl>
+
+            <div class="lm-modes">
+              <label class="check"><input type="checkbox" id="lm-autoadd"> <span><b>Add new downloads automatically</b><span class="desc">Every model you download in Bionic / LM Studio becomes available on your Colab and Kaggle GPUs (Chat and Windows apps) without clicking anything.</span></span></label>
+              <label class="check"><input type="checkbox" id="lm-preload"> <span><b>Follow the model you load</b><span class="desc">When you load a model in Bionic / LM Studio, Colab Connect loads the same model onto your Colab GPU right away and selects it in Chat.</span></span></label>
+              <label class="check"><input type="checkbox" id="lm-fallback"> <span><b>Allow models on this PC</b><span class="desc">Off by default: Cloud AI Studio is cloud-only, so every model runs on your Colab or Kaggle GPU and nothing is installed or run here. When on, chat requests that no GPU can take are answered with Bionic / LM Studio on this PC.</span></span></label>
+              <label class="check"><input type="checkbox" id="lm-compat"> <span><b>LM Studio-compatible port</b><span class="desc">While the Bionic / LM Studio server is off, serve your Colab models on port <input type="number" id="lm-compat-port" class="num" min="1024" max="65535">, so apps set to “LM Studio” (http://localhost:1234/v1, any or no key) use Colab with no changes.</span></span></label>
+              <p class="error-text small" id="lm-compat-error"></p>
+            </div>
+
+            <div class="row between"><h3>Your downloaded models on Colab</h3><span class="muted small" id="lm-model-count"></span></div>
+            <p class="muted small">These GGUF models are already on this PC (downloaded in Bionic or LM Studio; both use the same models folder). Then chat with them on the <b>Chat</b> page. Click <b>Run on Colab</b> to offer one to your apps: the Colab runtime downloads the same file from Hugging Face and runs it with llama.cpp (the engine LM Studio uses) on the Colab GPU. The first request installs llama.cpp on the runtime (about 1 minute, or a few minutes if it has to compile).</p>
+            <div class="lm-models" id="lm-models"></div>
+          </div>
+
+          <div class="card">
+            <div class="row between">
+              <div class="row"><h2 class="m0">Local AI API</h2><span class="pill" id="gw-pill">Off</span></div>
+              <label class="check switch-only"><input type="checkbox" id="gw-enabled" aria-label="Enabled"></label>
+            </div>
+            <div class="api-url">
+              <code id="gw-url"></code>
+              <button class="btn small" id="gw-copy-url">Copy</button>
+              <label class="inline">Port <input type="number" id="gw-port" min="1024" max="65535" class="num"></label>
+              <button class="btn small ghost" id="gw-port-save">Apply</button>
+            </div>
+            <p class="error-text small" id="gw-error"></p>
+            <p class="muted small">Only reachable from this PC. Every request needs the key of a program listed below. Requests run on the <b>Auto</b> account and follow automatic switching. Models: <span id="gw-models-list"></span>.</p>
+            <details class="explain">
+              <summary>Which programs can use this?</summary>
+              <p>Any program that lets you set an <b>OpenAI-compatible base URL</b> and API key, for example chat apps, coding assistants in editors, note-taking and writing tools, automation tools, and your own Python/JS scripts using the OpenAI SDK.
+                Supported: <code>/v1/chat/completions</code> (with streaming), <code>/v1/completions</code>, <code>/v1/images/generations</code>, <code>/v1/audio/transcriptions</code>, <code>/v1/models</code>.</p>
+              <p><b>Not possible:</b> games, 3D/video editors and other programs that use the graphics card directly can’t use a Colab GPU. It is a remote computer, not a graphics card in this PC.</p>
+              <p>Each answer is a Colab job, so expect a few seconds of extra delay per request, and more on the first request while the model loads.</p>
+            </details>
+          </div>
+
+          <div class="card">
+            <div class="row between">
+              <h2 class="m0">Programs</h2>
+              <div class="row">
+                <button class="btn ghost" id="btn-add-client">Create key only</button>
+                <button class="btn primary" id="btn-add-app">+ Add program…</button>
+              </div>
+            </div>
+            <p class="muted small"><b>Launch</b> starts the program with <code>OPENAI_BASE_URL</code> and <code>OPENAI_API_KEY</code> set to this API. If a program has its own settings screen instead, use <b>Copy URL</b> and <b>Copy key</b> and paste them there.</p>
+            <div id="apps-list" class="apps-list"></div>
+            <p class="muted" id="apps-empty">No programs yet. Add the .exe of a program that supports OpenAI-compatible APIs.</p>
+          </div>
+
+          <div class="card">
+            <div class="row between">
+              <h2 class="m0">Models served to apps</h2>
+              <div class="row">
+                <button class="btn ghost small" id="models-reset">Restore defaults</button>
+                <button class="btn small" id="models-add">+ Add model</button>
+                <button class="btn small primary" id="models-save">Save</button>
+              </div>
+            </div>
+            <p class="muted small">Programs pick a model by its <b>name</b>. A name that isn’t listed falls back to the first model of that type. Programs can also send any Hugging Face id, like <code>org/model</code>.</p>
+            <div class="table-scroll">
+              <table class="table models">
+                <thead><tr><th>Name</th><th>Type</th><th>Hugging Face model</th><th>Steps</th><th></th></tr></thead>
+                <tbody id="models-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- AGENT PERMISSIONS -->
+        <section class="page" id="page-permissions">
+          <header><h1>Agent permissions</h1><p>What the Agent (chat Agent mode and background tasks) may do on this PC.</p></header>
+          <div class="card">
+            <p class="muted small"><b>Ask</b> = the agent must get your OK for each action · <b>Allow</b> = it may do it without asking · <b>Deny</b> = never. Commands that look destructive (deleting folders, formatting, shutting down, changing the registry, killing programs) <b>always ask</b>, even when allowed.</p>
+            <table class="table perm-table"><tbody id="perm-body"></tbody></table>
+          </div>
+          <div class="card">
+            <h2>Folders the agent may read and write</h2>
+            <div id="perm-folders" class="chips"></div>
+            <div class="row">
+              <button class="btn small" id="perm-add-folder">+ Add folder…</button>
+              <label class="inline small">Max steps per task <input type="number" id="perm-steps" class="num" min="1" max="40"></label>
+            </div>
+            <label class="check"><input type="checkbox" id="perm-autoinstall"> Install missing programs and libraries automatically (winget, pip, npm), then retry the step</label>
+            <p class="muted tiny m0">When a task needs something that isn't on this PC (FFmpeg, Python, pandas, a Node package…), the agent installs it without asking and keeps going. Turn it off to approve each install.</p>
+            <label class="check"><input type="checkbox" id="perm-workspace"> Chat workspaces: create and edit files, zip / unzip, and run scripts inside a chat's own workspace folder without asking</label>
+            <p class="muted tiny m0">Each chat has a folder in Documents\Colab Connect\Workspaces for its uploads and the files the AI makes. Inside it, tasks run in the background without approval prompts. Commands that look destructive, and anything outside that folder, still ask. Scripts run with your Windows account's rights, so they can read other files on this PC.</p>
+          </div>
+        </section>
+
+        <!-- GENERAL -->
+        <section class="page" id="page-settings">
+          <header><h1>General</h1></header>
+          <div class="card">
+            <h2>Appearance</h2>
+            <div class="set-row">
+              <div>Theme</div>
+              <div class="seg" id="theme-seg" role="radiogroup" aria-label="Theme">
+                <button data-theme-opt="cas" title="Cloud AI Studio: light or dark, following Windows">Cloud AI Studio</button>
+                <button data-theme-opt="cas-dark" title="Cloud AI Studio, always dark">Studio dark</button>
+                <button data-theme-opt="cas-light" title="Cloud AI Studio, always light">Studio light</button>
+                <button data-theme-opt="clean" title="Clean, light workspace">Clean</button>
+                <button data-theme-opt="studio" title="Dark workbench">Studio</button>
+                <button data-theme-opt="system" title="Match Windows">System</button>
+                <button data-theme-opt="light" title="Light">Light</button>
+                <button data-theme-opt="dark" title="Dark (warm)">Dark</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div>Accent colour</div>
+              <div class="swatches" role="radiogroup" aria-label="Accent colour">
+                <button class="swatch" data-accent-opt="violet" aria-label="Violet"></button>
+                <button class="swatch" data-accent-opt="blue" aria-label="Blue"></button>
+                <button class="swatch" data-accent-opt="green" aria-label="Green"></button>
+                <button class="swatch" data-accent-opt="amber" aria-label="Amber"></button>
+                <button class="swatch" data-accent-opt="rose" aria-label="Rose"></button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div>Text size</div>
+              <select id="font-size" aria-label="Text size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Data folder</h2>
+            <p class="muted small">Where Cloud AI Studio keeps your chat history and every file it works with: chat workspaces (uploads and files the AI makes), notes, attached documents, projects and apps, designs, pictures, videos, writing and Office files. Pick a folder on any drive.</p>
+            <div class="note warn-note hidden" id="data-missing"></div>
+            <div class="set-row"><div><div id="data-dir" class="data-dir"></div><div class="muted small" id="data-free"></div></div>
+              <div class="row"><button class="btn ghost" id="btn-data-open">Open</button><button class="btn" id="btn-data-dir">Change…</button></div></div>
+            <div class="muted small hidden" id="data-stage"></div>
+          </div>
+          <div class="card">
+            <h2>Outputs</h2>
+            <div class="set-row"><div><div>Save job outputs to</div><div class="muted small" id="out-dir"></div></div>
+              <button class="btn" id="btn-out-dir">Change…</button></div>
+            <label class="check"><input type="checkbox" id="del-drive"> <span>Delete job files from Google Drive after the outputs are downloaded</span></label>
+          </div>
+          <div class="card">
+            <h2>Google sign-in client</h2>
+            <p class="muted small" id="client-status"></p>
+            <div class="row">
+              <button class="btn" id="btn-import-client">Import Google key…</button>
+              <button class="btn ghost" id="btn-remove-client">Remove imported client</button>
+              <button class="btn ghost" id="btn-gcp">Open Google Cloud Console</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>About</h2>
+            <p class="muted small" id="about"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="approval" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="approval-title">
+    <div class="modal-box">
+      <h2 id="approval-title">The agent wants to do something</h2>
+      <p class="muted small" id="approval-goal"></p>
+      <div class="approval-tool" id="approval-tool"></div>
+      <pre id="approval-args"></pre>
+      <p class="small" id="approval-why"></p>
+      <p class="error-text small hidden" id="approval-danger">⚠ This looks like it could delete or change important things. Read it carefully.</p>
+      <div class="row between">
+        <button class="btn danger" id="approval-deny">Deny</button>
+        <div class="row">
+          <button class="btn" id="approval-always">Always allow this kind</button>
+          <button class="btn primary" id="approval-allow">Allow once</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="tl-drawer hidden" id="tl-drawer" aria-label="Timeline">
+    <div class="tl-head">
+      <b id="tl-title">Timeline</b>
+      <button class="icon-btn" id="tl-close" aria-label="Close timeline">✕</button>
+    </div>
+    <div class="tl-sessions">
+      <select id="tl-session" aria-label="Session"></select>
+      <button class="btn small" id="tl-new" title="Start a new session">＋ New</button>
+      <button class="btn ghost small" id="tl-del" title="Delete this session from the timeline">Delete</button>
+    </div>
+    <div class="tl-list" id="tl-list"></div>
+  </aside>
+  <div id="toast" class="toast hidden"></div>
+  <div class="wizard-backdrop hidden" id="wizard" role="dialog" aria-modal="true" aria-labelledby="wz-title">
+    <div class="wizard">
+      <div class="wz-head">
+        <ol class="wz-steps" id="wz-steps">
+          <li data-step="0">Providers</li><li data-step="1">Accounts</li><li data-step="2">Model</li><li data-step="3">Setup &amp; test</li>
+        </ol>
+        <button class="icon-btn wz-close" id="wz-close" aria-label="Close setup">✕</button>
+      </div>
+      <div class="wz-body" id="wz-body"></div>
+      <div class="wz-foot">
+        <button class="btn ghost" id="wz-back">← Back</button>
+        <span class="grow"></span>
+        <span class="muted small" id="wz-hint"></span>
+        <button class="btn primary" id="wz-next">Next →</button>
+      </div>
+    </div>
+  </div>
+  <script src="intent.js"></script>
+  <script src="modes.js"></script>
+  <script src="voice.js" defer></script>
+  <script src="markdown.js"></script>
+  <script src="app.js"></script>
+  <script src="timeline.js"></script>
+  <script src="wizard.js"></script>
+  <script src="design.js"></script>
+  <script src="images.js"></script>
+  <script src="video.js"></script>
+  <script src="writing.js"></script>
+  <script src="dev.js"></script>
+  <script src="code.js"></script>
+  <script src="frame.js"></script>
+  <script src="chatStudios.js"></script>
+  <script src="chatDocs.js"></script>
+  <script src="chatLab.js"></script>
+  <script src="workbench.js"></script>
+  <script src="comfy.js"></script>
+  <script src="codeEditor.js"></script>
+  <script src="runtime.js"></script>
+  <script src="agents.js"></script>
+  <script src="computer.js"></script>
+  <script src="prepare.js"></script>
+  <script src="canvas.js"></script>
+  <script src="connectors.js"></script>
+  <script src="library.js"></script>
+  <script src="gpuPanel.js"></script>
+</body>
+</html>

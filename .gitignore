@@ -1,0 +1,10 @@
+node_modules/
+dist*/
+
+# Keys and sign-ins: never upload these
+oauth_client.json
+kaggle*.json
+.env*
+*.bin
+*.pem
+*.key

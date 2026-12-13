@@ -1,0 +1,62 @@
+{
+  "name": "colab-connect",
+  "productName": "Cloud AI Studio",
+  "version": "2.34.0",
+  "description": "Cloud AI Studio: one workspace with AI agents, running models on your Google Colab and Kaggle GPUs.",
+  "main": "src/main/main.js",
+  "author": "Cloud AI Studio",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "app.colabconnect.desktop",
+    "productName": "Cloud AI Studio",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/monaco-editor/dev/**",
+      "!node_modules/monaco-editor/esm/**",
+      "!node_modules/monaco-editor/min-maps/**"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Cloud AI Studio"
+    },
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^45.3.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "basic-ftp": "^5.3.1",
+    "docx": "^9.15.4",
+    "exceljs": "^4.4.0",
+    "ffmpeg-static": "^5.3.0",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.13.0",
+    "monaco-editor": "^0.52.2",
+    "mupdf": "^1.28.6",
+    "pdf-parse": "^2.4.5",
+    "pptxgenjs": "^3.12.0",
+    "ssh2": "^1.17.0"
+  }
+}
